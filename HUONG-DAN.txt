@@ -1,0 +1,191 @@
+TRẮC NGHIỆM THEO NHỊP ĐỘ — HƯỚNG DẪN SỬ DỤNG
+=============================================
+Ứng dụng ôn tập đồng bộ cả lớp do giáo viên giữ nhịp: giáo viên chuyển
+câu nào cả lớp làm câu đó, bấm "Chốt đáp án" để hiện đúng/sai và giảng
+lại ngay, cuối bài có bảng xếp hạng và báo cáo từng em. Đây là bản của
+riêng cô (trang web trên GitHub Pages của cô + máy chủ Apps Script +
+bảng tính Google của cô), không phụ thuộc trang ngoài, không mất phí.
+
+Học sinh KHÔNG cần tài khoản: chỉ nhập mã phòng (hoặc quét QR), họ tên,
+lớp và chọn con vật. Phương án trắc nghiệm xáo trộn khác nhau trên từng
+máy; ý a/b/c/d của câu Đúng/Sai giữ nguyên thứ tự, mỗi ý đúng 0,25 điểm.
+Hệ thống ghi nhận số lần học sinh rời màn hình làm bài (chỉ để cô nắm
+tình hình, không trừ điểm).
+
+
+1. DÙNG THỬ NGAY TRÊN 1 MÁY (chưa cần triển khai)
+-------------------------------------------------
+Mở tệp index.html (hoặc liên kết GitHub Pages sau khi triển khai),
+bấm "Dùng thử trên 1 máy". Hệ thống nạp sẵn bài mẫu 5 câu (ghi rõ
+"Câu hỏi mẫu để thử hệ thống", có 1 câu mã HTML và 1 câu Đúng/Sai 4 ý)
+và 12 học sinh mô phỏng tự vào phòng trong vài giây.
+
+Cô thử trọn quy trình: chờ đủ học sinh -> "Bắt đầu câu 1" -> xem học
+sinh trả lời dần -> "Chốt đáp án" xem thống kê từng phương án/từng ý
+-> "Câu tiếp theo" -> câu cuối "Kết thúc & xem kết quả" -> bục vinh
+danh, bảng điểm và nút "Xuất báo cáo CSV".
+
+Muốn thử bằng bài của mình: vào "Soạn bài & mở phòng", soạn/nhập câu
+hỏi xong bấm "Chạy thử bài này trên 1 máy".
+
+
+2. SOẠN BÀI VÀ NHẬP CÂU HỎI HÀNG LOẠT
+------------------------------------
+Vào "Soạn bài & mở phòng":
+- Đặt tên bài; đặt giới hạn thời gian mỗi câu (giây), để 0 là không
+  giới hạn. Hết giờ hệ thống tự chốt đáp án (thẻ giáo viên phải đang
+  mở, xem mục 5).
+- Soạn tay từng câu, hoặc nhập hàng loạt từ Excel (.xlsx), CSV/TSV,
+  JSON, hoặc dán trực tiếp nội dung CSV/TSV/JSON vào ô dán.
+- "Lưu bài" để cất vào thư viện trên máy này (mở lại, nhân bản, xoá
+  được). "Xuất bài ra JSON" để sao lưu/chuyển máy. Bài đang soạn dở
+  được tự lưu trên trình duyệt.
+
+Định dạng Excel/CSV — 8 cột theo đúng thứ tự:
+  Loai | CauHoi | A | B | C | D | DapAn | GiaiThich
+
+- Câu trắc nghiệm: Loai = TN; A, B, C, D là 4 phương án;
+  DapAn = A hoặc B hoặc C hoặc D (chấp nhận 1-4).
+- Câu Đúng/Sai 4 ý: Loai = DS; A, B, C, D lần lượt là ý a, b, c, d;
+  DapAn ghi 4 chữ D/S theo thứ tự a-b-c-d. Ví dụ DSDS nghĩa là:
+  ý a Đúng, ý b Sai, ý c Đúng, ý d Sai. (Chấp nhận Đ/S, T/F, 1/0.)
+- GiaiThich có thể để trống; nội dung này hiện sau khi chốt đáp án.
+- Dòng đầu tiên là dòng tiêu đề cột (Loai, CauHoi, ...) sẽ tự bỏ qua.
+- Tệp mẫu mau-cau-hoi.csv đi kèm có sẵn 3 dòng ví dụ (2 TN, 1 DS).
+  Trong Excel, cô mở tệp mẫu, sửa/thêm dòng rồi lưu lại .xlsx hoặc
+  .csv đều nhập được. Lưu ý: ô chứa dấu phẩy hoặc xuống dòng phải
+  nằm trong dấu ngoặc kép "..." nếu sửa bằng trình soạn thảo thường;
+  sửa trong Excel thì Excel tự xử lí.
+
+Câu hỏi chứa mã HTML/CSS/SQL: dán nguyên văn, dấu < > và thụt lề được
+giữ nguyên. Bọc đoạn mã trong ba dấu huyền ngược để hiển thị dạng mã:
+
+  Đoạn mã sau hiển thị gì?
+  ```
+  <p>Xin chào <b>các em</b>!</p>
+  ```
+
+Mã ngắn trong câu có thể bọc bằng một dấu huyền ngược: thẻ `p`.
+
+
+3. MỞ PHÒNG CHO LỚP THẬT (sau khi triển khai, mục 6)
+---------------------------------------------------
+1. Vào "Soạn bài & mở phòng", chọn bài, bấm "Mở phòng cho lớp".
+   Màn hình hiện mã phòng 6 số, mã QR và liên kết vào phòng.
+2. Chiếu màn hình giáo viên lên tivi/máy chiếu. Học sinh mở liên kết
+   (hoặc quét QR, hoặc vào trang web rồi nhập mã), nhập họ tên, lớp,
+   chọn con vật. Tên học sinh hiện dần ở phòng chờ.
+3. Đủ lớp thì bấm "Bắt đầu câu 1". Cả lớp cùng làm một câu; màn hình
+   giáo viên hiện số em đã trả lời và ai còn đang suy nghĩ. Học sinh
+   đổi đáp án được cho tới khi cô chốt.
+4. Bấm "Chốt đáp án": học sinh thấy ngay đúng/sai, đáp án đúng và giải
+   thích; màn hình giáo viên hiện thống kê từng phương án (hoặc từng
+   ý) để cô giảng lại chỗ lớp còn vướng.
+5. "Câu tiếp theo" ... câu cuối bấm "Kết thúc & xem kết quả": bục
+   vinh danh 3 em đầu, bảng điểm cả lớp, cột số lần rời màn hình.
+6. Bấm "Xuất báo cáo CSV" để tải báo cáo mở bằng Excel: mỗi học sinh
+   một dòng (điểm thang 10, điểm thô, đáp án và điểm từng câu, số lần
+   rời màn hình) kèm phần tổng kết từng câu ở cuối tệp. Đồng thời máy
+   chủ đã ghi kết quả vào bảng tính "Trắc nghiệm theo nhịp độ - Dữ
+   liệu" trong Drive của cô (trang KetQua: điểm từng em; trang TraLoi:
+   chi tiết từng câu; trang HocSinh: danh sách vào phòng).
+
+Nếu lỡ tải lại trang giáo viên giữa chừng: mở trang chủ, bấm "Vào lại
+phòng đang mở" để tiếp tục điều khiển. Học sinh lỡ tải lại trang cũng
+bấm "Tiếp tục bài đang làm" ở trang chủ máy của em đó.
+
+Phím tắt và điều khiển: nút "Toàn màn hình" góc dưới phải (hoặc phím
+F) cho tivi; phím mũi tên di chuyển giữa các nút, Enter để chọn — dùng
+được với điều khiển tivi. Giao diện tự co giãn cho điện thoại, máy
+tính bảng và tivi, nút bấm lớn dễ chạm.
+
+
+4. ĐIỂM SỐ
+----------
+- Câu trắc nghiệm đúng: 1 điểm. Câu Đúng/Sai: mỗi ý đúng 0,25 điểm.
+- Điểm thang 10 = điểm thô / tổng số câu x 10, làm tròn 1 chữ số thập
+  phân. Không cộng điểm tốc độ (ôn tập công bằng cho em suy nghĩ kĩ);
+  hệ thống vẫn ghi thời gian trả lời trong trang TraLoi để cô tham khảo.
+
+
+5. GIỚI HẠN CẦN BIẾT (nói thẳng)
+--------------------------------
+- Cần Internet ở cả máy giáo viên và máy học sinh. Học sinh hỏi trạng
+  thái khoảng 3 giây/lần, giáo viên 2 giây/lần nên màn hình cập nhật
+  chậm khoảng 2-4 giây so với thực tế — bình thường với ôn tập.
+- Thiết kế cho khoảng 40 học sinh/phòng (phòng máy/lớp học). Lớp đông
+  hơn nhiều có thể chậm do giới hạn Apps Script.
+- Hết giờ tự chốt đáp án do máy giáo viên thực hiện: thẻ/trang giáo
+  viên phải đang mở trong lúc làm bài. Đóng thẻ giáo viên thì bài vẫn
+  giữ nguyên trạng thái, mở lại vào tiếp được nhưng đồng hồ không tự
+  chốt trong lúc thẻ đóng.
+- Đây là công cụ ÔN TẬP, không dùng cho kiểm tra lấy điểm chính thức:
+  học sinh nhập tên tự do (có thể nhập tên bạn), chưa có mã đề riêng,
+  chưa khoá toàn màn hình. Kiểm tra định kì vẫn dùng hệ thi trên máy
+  tính hiện tại của cô.
+- Dữ liệu học sinh (tên, lớp, điểm) lưu trong bảng tính Google của cô
+  và bộ nhớ đệm Apps Script tối đa 6 giờ cho trạng thái phòng. Không
+  gửi sang bên thứ ba nào khác. Trang web tải 2 thư viện phụ từ CDN
+  (tạo mã QR, đọc Excel): nếu mạng trường chặn CDN thì mã QR và nhập
+  Excel không dùng được, nhưng nhập mã phòng, nhập CSV/dán nội dung và
+  toàn bộ phần làm bài vẫn hoạt động bình thường.
+- Bài trong thư viện lưu trên trình duyệt của máy giáo viên; xoá dữ
+  liệu trình duyệt sẽ mất. Cô xuất JSON sao lưu các bài quan trọng.
+
+
+6. TRIỂN KHAI (làm một lần, khoảng 10 phút)
+------------------------------------------
+Bước A — Đưa trang web lên GitHub Pages:
+1. Vào github.com, tạo kho (repository) mới tên: trac-nghiem-theo-nhip-do
+   Chọn Public, tích "Add a README file", bấm Create repository.
+2. Cấp quyền cho trợ lí vào kho đó (như các kho ôn tập trước đây),
+   trợ lí sẽ đẩy tệp index.html lên.
+3. Trong kho: Settings -> Pages -> Source: Deploy from a branch ->
+   Branch: main, thư mục / (root) -> Save. Sau 1-2 phút trang học sinh
+   là: https://ngtruc2025.github.io/trac-nghiem-theo-nhip-do/
+
+Bước B — Tạo máy chủ Apps Script:
+1. Vào script.google.com, bấm "Dự án mới" (New project), đặt tên
+   "Trắc nghiệm theo nhịp độ".
+2. Xoá mã mẫu trong tệp Code.gs, dán toàn bộ nội dung tệp Code.gs
+   đi kèm vào, bấm lưu (Ctrl+S).
+3. Bấm "Triển khai" (Deploy) -> "Bản triển khai mới" (New deployment)
+   -> chọn loại "Ứng dụng web" (Web app).
+   - Execute as (Thực thi với tư cách): Me (chính cô).
+   - Who has access (Quyền truy cập): Anyone (Bất kỳ ai).
+   Bấm Deploy, cấp quyền khi được hỏi (chọn tài khoản của cô ->
+   Advanced/Nâng cao -> Go to ... (unsafe) -> Allow/Cho phép).
+4. Sao chép địa chỉ Web app kết thúc bằng /exec.
+5. Mở trang web ở bước A, mục "Cài đặt máy chủ" ở trang chủ: dán địa
+   chỉ /exec, bấm Lưu, bấm "Kiểm tra kết nối". Thấy "Kết nối tốt" là
+   mở phòng cho lớp được. (Cách khác: dán địa chỉ vào CONFIG.BACKEND_URL
+   đầu tệp index.html trước khi đẩy lên GitHub — làm vậy mọi máy mở
+   trang đều có sẵn máy chủ, học sinh không cần cài đặt gì; cách nhập
+   ở trang chủ chỉ lưu trên máy giáo viên đó.)
+
+Lần chạy đầu tiên máy chủ tự tạo bảng tính "Trắc nghiệm theo nhịp độ -
+Dữ liệu" trong Drive của cô. Cô mở bảng tính đó để xem KetQua sau mỗi
+buổi; không sửa/xoá các trang Phong, HocSinh, TraLoi, KetQua trong lúc
+đang có lớp làm bài.
+
+Khi sửa Code.gs về sau: Deploy -> Manage deployments -> biểu tượng bút
+chì -> Version: New version -> Deploy. Địa chỉ /exec giữ nguyên, không
+cần dán lại. (Tạo bản triển khai mới hoàn toàn sẽ ra địa chỉ /exec
+khác, khi đó phải dán lại địa chỉ mới.)
+
+
+7. XỬ LÍ SỰ CỐ THƯỜNG GẶP
+-------------------------
+- Học sinh báo "Không tìm thấy phòng": kiểm tra mã 6 số; phòng đã kết
+  thúc thì không vào lại được, cô mở phòng mới.
+- Bấm "Mở phòng cho lớp" báo chưa cài đặt máy chủ: làm bước B và dán
+  địa chỉ /exec ở trang chủ.
+- "Kiểm tra kết nối" không tốt: địa chỉ phải kết thúc bằng /exec và
+  bản triển khai phải để quyền truy cập Anyone; thử mở địa chỉ /exec
+  trên trình duyệt, thấy dòng {"ok":false,...} hoặc thông báo hành
+  động không hợp lệ là máy chủ đang chạy (trang đó không phải trang
+  cho học sinh).
+- Học sinh vào chậm, số đã trả lời nhảy chậm vài giây: độ trễ hỏi
+  trạng thái bình thường, chờ thêm vài giây trước khi chốt.
+- Nhập Excel báo thư viện chưa tải được: mạng chặn CDN, cô lưu tệp
+  thành CSV rồi nhập lại hoặc dán nội dung vào ô dán.

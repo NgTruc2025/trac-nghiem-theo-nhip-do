@@ -1,0 +1,1614 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trắc nghiệm theo nhịp độ</title>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+:root{
+  --blue:#2563eb; --teal:#0d9488; --purple:#7c3aed; --orange:#ea580c;
+  --bg:#f4f7fd; --card:#ffffff; --text:#16213a; --muted:#5b6b8c; --border:#dbe4f5;
+  --ok:#15803d; --okbg:#dcfce7; --bad:#b91c1c; --badbg:#fee2e2; --warnbg:#fef3c7;
+  --radius:16px; --shadow:0 4px 18px rgba(30,58,138,.10);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  background:linear-gradient(160deg,#eef4ff 0%,#f4f7fd 45%,#f3efff 100%);
+  color:var(--text); min-height:100vh; font-size:17px; line-height:1.45;
+}
+.wrap{max-width:1180px;margin:0 auto;padding:16px 16px 90px}
+header.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0 18px}
+.logo{width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,var(--blue),var(--purple));
+  color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;flex:0 0 auto}
+header.top h1{font-size:clamp(22px,4vw,34px);margin:0;line-height:1.15}
+header.top .sub{color:var(--muted);font-size:15px}
+.spacer{flex:1}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;margin-bottom:16px}
+h2{margin:0 0 12px;font-size:clamp(19px,3vw,25px)}
+h3{margin:14px 0 8px;font-size:18px}
+p{margin:8px 0}
+.muted{color:var(--muted)} .small{font-size:14px}
+button{font:inherit;cursor:pointer;border-radius:12px;border:2px solid transparent;
+  min-height:52px;padding:10px 20px;font-weight:700;background:#e8eefc;color:var(--text);
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+button:hover{filter:brightness(.97)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{
+  outline:4px solid #f59e0b;outline-offset:2px}
+.btn-primary{background:linear-gradient(135deg,var(--blue),var(--purple));color:#fff}
+.btn-teal{background:var(--teal);color:#fff}
+.btn-orange{background:var(--orange);color:#fff}
+.btn-danger{background:#fff;border-color:#fca5a5;color:var(--bad)}
+.btn-ghost{background:#fff;border-color:var(--border)}
+.btn-big{min-height:64px;font-size:20px;padding:14px 28px;border-radius:16px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.row>*{flex:0 1 auto}
+.grow{flex:1 1 220px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:760px){.grid2,.grid3{grid-template-columns:1fr}}
+input[type=text],input[type=number],input[type=url],textarea,select{
+  font:inherit;width:100%;padding:12px 14px;border:2px solid var(--border);border-radius:12px;
+  background:#fff;color:var(--text);min-height:52px}
+textarea{resize:vertical;min-height:64px;line-height:1.4}
+label.f{display:block;font-weight:700;margin:12px 0 6px}
+.badge{display:inline-block;padding:3px 12px;border-radius:999px;font-size:14px;font-weight:800;background:#e0e7ff;color:#3730a3}
+.badge.demo{background:var(--warnbg);color:#92400e}
+.badge.ok{background:var(--okbg);color:var(--ok)}
+.badge.bad{background:var(--badbg);color:var(--bad)}
+.roomcode{font-size:clamp(44px,9vw,84px);font-weight:900;letter-spacing:8px;color:var(--blue);line-height:1.05;text-align:center}
+.joinlink{text-align:center;font-size:clamp(15px,2.6vw,21px);font-weight:700;overflow-wrap:anywhere}
+#qrBox{display:flex;justify-content:center;margin:10px 0}
+#qrBox canvas,#qrBox img{width:min(280px,70vw);height:auto;border:10px solid #fff;border-radius:12px;box-shadow:var(--shadow)}
+.players{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px}
+.player{border:2px solid var(--border);border-radius:14px;padding:12px;text-align:center;background:#fbfdff;min-height:112px}
+.player .ava{font-size:40px;line-height:1.1}
+.player .nm{font-weight:800;word-break:break-word}
+.player.answered{border-color:var(--teal);background:#f0fdfa}
+.player .st{font-size:14px;font-weight:700}
+.qtext{font-size:clamp(20px,3.4vw,32px);font-weight:800;line-height:1.35;white-space:pre-wrap;word-break:break-word}
+.qtext code,.opt code,.stmt code{font-family:Consolas,"Courier New",monospace}
+pre.codeblock{background:#0f1f3d;color:#e6f0ff;border-radius:12px;padding:16px;overflow-x:auto;
+  font-family:Consolas,"Courier New",monospace;font-size:clamp(15px,2.2vw,20px);line-height:1.5;white-space:pre;margin:12px 0}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+@media(max-width:760px){.opts{grid-template-columns:1fr}}
+.opt{min-height:84px;justify-content:flex-start;text-align:left;font-size:clamp(17px,2.6vw,23px);
+  padding:16px;border-radius:16px;color:#fff;border:4px solid transparent;white-space:pre-wrap;word-break:break-word}
+.opt .letter{flex:0 0 auto;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.28);
+  display:flex;align-items:center;justify-content:center;font-weight:900}
+.opt.c0{background:#2563eb}.opt.c1{background:#0d9488}.opt.c2{background:#ea580c}.opt.c3{background:#7c3aed}
+.opt.selected{border-color:#facc15;box-shadow:0 0 0 3px #854d0e inset}
+.opt.reveal-correct{border-color:#22c55e;box-shadow:0 0 0 4px #14532d inset}
+.opt.reveal-wrong{opacity:.55}
+.opt:disabled{opacity:1;cursor:default}
+.opt.reveal-wrong:disabled{opacity:.55}
+.stmt{border:2px solid var(--border);border-radius:14px;padding:14px;margin-top:12px;background:#fbfdff}
+.stmt .txt{font-size:clamp(17px,2.6vw,23px);font-weight:700;white-space:pre-wrap;word-break:break-word}
+.tfbtns{display:flex;gap:12px;margin-top:10px}
+.tfbtns button{flex:1;min-height:60px;font-size:19px}
+.tfbtns .pick-true{background:var(--ok);color:#fff}
+.tfbtns .pick-false{background:var(--bad);color:#fff}
+.stmt.reveal-ok{border-color:#22c55e;background:#f0fdf4}
+.stmt.reveal-bad{border-color:#f87171;background:#fef2f2}
+.statbar{margin:10px 0}
+.statbar .lab{display:flex;justify-content:space-between;font-weight:800;font-size:17px;gap:10px}
+.statbar .track{height:30px;background:#e8eefc;border-radius:10px;overflow:hidden}
+.statbar .fill{height:100%;border-radius:10px;transition:width .5s}
+.timer{font-size:clamp(30px,6vw,54px);font-weight:900;color:var(--orange);text-align:center;line-height:1.1}
+.timer.urgent{color:var(--bad)}
+.progressline{height:14px;background:#e8eefc;border-radius:999px;overflow:hidden;margin:8px 0}
+.progressline>div{height:100%;background:linear-gradient(90deg,var(--teal),var(--blue));transition:width .5s}
+table{width:100%;border-collapse:collapse;font-size:16px}
+th,td{padding:10px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
+th{background:#eef4ff}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:14px;margin:22px 0;flex-wrap:wrap}
+.pod{text-align:center;width:min(220px,30vw)}
+.pod .ava{font-size:56px}
+.pod .nm{font-weight:900;font-size:19px;word-break:break-word}
+.pod .bar{border-radius:14px 14px 0 0;color:#fff;font-weight:900;font-size:30px;
+  display:flex;align-items:flex-start;justify-content:center;padding-top:10px;margin-top:8px}
+.pod.p1 .bar{height:170px;background:linear-gradient(180deg,#f59e0b,#d97706)}
+.pod.p2 .bar{height:125px;background:linear-gradient(180deg,#94a3b8,#64748b)}
+.pod.p3 .bar{height:95px;background:linear-gradient(180deg,#d97706,#92400e)}
+.avatars{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:10px}
+.avatars button{min-height:72px;font-size:38px;background:#fff;border:3px solid var(--border);border-radius:16px}
+.avatars button.selected{border-color:var(--blue);background:#dbeafe}
+.qedit{border:2px solid var(--border);border-radius:14px;padding:16px;margin-bottom:14px;background:#fbfdff}
+.qedit .head{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.optedit{display:flex;gap:10px;align-items:flex-start;margin-top:10px}
+.optedit .letter{flex:0 0 auto;width:44px;height:52px;border-radius:12px;color:#fff;font-weight:900;
+  display:flex;align-items:center;justify-content:center;font-size:19px}
+.optedit textarea{flex:1}
+.optedit button{flex:0 0 auto;min-width:96px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;z-index:60;max-width:92vw;
+  background:#16213a;color:#fff;padding:14px 22px;border-radius:14px;font-weight:700;box-shadow:var(--shadow);display:none}
+.toast.err{background:#991b1b}
+#fsBtn{position:fixed;right:16px;bottom:16px;z-index:50;min-height:56px;border-radius:999px;
+  background:#16213a;color:#fff;padding:12px 20px;box-shadow:var(--shadow)}
+.hidden{display:none!important}
+.bigwait{text-align:center;padding:34px 10px}
+.bigwait .ava{font-size:84px}
+.bigwait .msg{font-size:clamp(21px,4vw,30px);font-weight:900;margin-top:10px}
+.explain{background:#fffbeb;border:2px solid #fcd34d;border-radius:14px;padding:16px;margin-top:16px;white-space:pre-wrap}
+.resultbanner{text-align:center;font-size:clamp(22px,4.5vw,34px);font-weight:900;padding:16px;border-radius:16px;margin-top:16px}
+.resultbanner.ok{background:var(--okbg);color:var(--ok)}
+.resultbanner.bad{background:var(--badbg);color:var(--bad)}
+.libitem{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:2px solid var(--border);
+  border-radius:14px;padding:12px 14px;margin-bottom:10px;background:#fbfdff}
+@media(min-width:1600px){
+  body{font-size:20px}.wrap{max-width:1500px}
+  .qtext{font-size:38px}.opt{font-size:27px;min-height:104px}
+  .players{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+}
+@media(max-width:480px){
+  .wrap{padding:10px 10px 90px}.card{padding:14px}
+  button{padding:10px 14px}.roomcode{letter-spacing:4px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="logo" aria-hidden="true">N</div>
+    <div>
+      <h1>Trắc nghiệm theo nhịp độ</h1>
+      <div class="sub">Giáo viên giữ nhịp — cả lớp cùng làm, chốt đáp án giảng ngay</div>
+    </div>
+    <div class="spacer"></div>
+    <button id="homeBtn" class="btn-ghost" type="button">Trang chủ</button>
+  </header>
+
+  <!-- HOME -->
+  <section id="view-home">
+    <div class="grid3">
+      <div class="card">
+        <h2>Giáo viên</h2>
+        <p class="muted">Soạn hoặc nhập câu hỏi, mở phòng, điều khiển nhịp cả lớp.</p>
+        <button id="goTeacherBtn" class="btn-primary btn-big" type="button" style="width:100%">Soạn bài &amp; mở phòng</button>
+        <p class="small muted" id="resumeTeacherNote"></p>
+        <button id="resumeTeacherBtn" class="btn-teal hidden" type="button" style="width:100%">Vào lại phòng đang mở</button>
+      </div>
+      <div class="card">
+        <h2>Học sinh</h2>
+        <p class="muted">Nhập mã phòng giáo viên đọc, hoặc quét mã QR trên màn chiếu.</p>
+        <button id="goStudentBtn" class="btn-teal btn-big" type="button" style="width:100%">Vào phòng làm bài</button>
+        <p class="small muted" id="resumeStudentNote"></p>
+        <button id="resumeStudentBtn" class="btn-ghost hidden" type="button" style="width:100%">Tiếp tục bài đang làm</button>
+      </div>
+      <div class="card">
+        <h2>Dùng thử 1 máy</h2>
+        <p class="muted">Chạy thử toàn bộ quy trình với 12 học sinh mô phỏng, không cần triển khai máy chủ.</p>
+        <button id="goDemoBtn" class="btn-orange btn-big" type="button" style="width:100%">Dùng thử trên 1 máy</button>
+        <p class="small"><span class="badge demo">Chế độ dùng thử</span></p>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Cài đặt máy chủ (giáo viên)</h2>
+      <p class="muted small">Dán địa chỉ Web app Apps Script (kết thúc bằng <b>/exec</b>) sau khi triển khai Code.gs. Để trống thì chỉ dùng được chế độ dùng thử trên 1 máy. Xem HUONG-DAN.txt đi kèm.</p>
+      <label class="f" for="backendUrlInput">Địa chỉ máy chủ (BACKEND_URL)</label>
+      <div class="row">
+        <input class="grow" type="url" id="backendUrlInput" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
+        <button id="saveBackendBtn" class="btn-primary" type="button">Lưu</button>
+        <button id="pingBackendBtn" class="btn-ghost" type="button">Kiểm tra kết nối</button>
+      </div>
+      <p class="small" id="backendStatus"></p>
+    </div>
+  </section>
+
+  <!-- TEACHER SETUP -->
+  <section id="view-setup" class="hidden">
+    <div class="card">
+      <h2>Bài trắc nghiệm</h2>
+      <label class="f" for="quizTitle">Tên bài</label>
+      <input type="text" id="quizTitle" placeholder="Ví dụ: Ôn tập Tin 12 — Bài 13, 14">
+      <div class="grid2">
+        <div>
+          <label class="f" for="quizTime">Giới hạn thời gian mỗi câu (giây, 0 = không giới hạn)</label>
+          <input type="number" id="quizTime" min="0" max="600" step="5" value="0">
+        </div>
+        <div>
+          <label class="f">Thư viện bài đã lưu trên máy này</label>
+          <div class="row">
+            <button id="saveQuizBtn" class="btn-teal" type="button">Lưu bài</button>
+            <button id="newQuizBtn" class="btn-ghost" type="button">Bài mới</button>
+            <button id="sampleQuizBtn" class="btn-ghost" type="button">Nạp 5 câu mẫu</button>
+          </div>
+        </div>
+      </div>
+      <div id="libraryList" style="margin-top:14px"></div>
+    </div>
+
+    <div class="card">
+      <h2>Nhập câu hỏi hàng loạt</h2>
+      <p class="muted small">Excel (.xlsx), CSV/TSV hoặc JSON. Cột theo thứ tự: <b>Loai, CauHoi, A, B, C, D, DapAn, GiaiThich</b>.
+      Loai = <b>TN</b> (trắc nghiệm, DapAn = A/B/C/D) hoặc <b>DS</b> (Đúng/Sai 4 ý: A–D là 4 ý a–d, DapAn ghi 4 chữ D/S, ví dụ <b>DSDS</b>).
+      Câu hỏi chứa mã HTML/SQL cứ dán nguyên văn, giữ xuống dòng; bọc mã trong ba dấu huyền ngược (```) để hiển thị dạng mã.</p>
+      <div class="row">
+        <label class="grow" style="font-weight:700">Chọn tệp Excel / CSV / JSON
+          <input type="file" id="importFile" accept=".xlsx,.xls,.csv,.tsv,.txt,.json" style="margin-top:8px">
+        </label>
+      </div>
+      <label class="f" for="importPaste">Hoặc dán nội dung CSV/TSV/JSON vào đây</label>
+      <textarea id="importPaste" rows="5" placeholder="Loai,CauHoi,A,B,C,D,DapAn,GiaiThich&#10;TN,Thiết bị nào lưu trữ dữ liệu lâu dài?,RAM,Ổ cứng,CPU,Màn hình,B,Ổ cứng lưu dữ liệu khi tắt máy."></textarea>
+      <div class="row" style="margin-top:10px">
+        <button id="importPasteBtn" class="btn-primary" type="button">Nhập từ nội dung dán</button>
+        <button id="exportJsonBtn" class="btn-ghost" type="button">Xuất bài ra JSON</button>
+        <button id="downloadTemplateBtn" class="btn-ghost" type="button">Tải mẫu CSV</button>
+      </div>
+      <p class="small" id="importStatus"></p>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <h2 class="grow" style="margin:0">Câu hỏi (<span id="qCount">0</span>)</h2>
+        <button id="addMcqBtn" class="btn-teal" type="button">+ Câu trắc nghiệm</button>
+        <button id="addTfBtn" class="btn-orange" type="button">+ Câu Đúng/Sai 4 ý</button>
+      </div>
+      <div id="editorList" style="margin-top:14px"></div>
+      <p class="muted small">Phương án trắc nghiệm sẽ được xáo trộn khác nhau trên từng máy học sinh. Ý a/b/c/d của câu Đúng/Sai giữ nguyên thứ tự.</p>
+    </div>
+
+    <div class="card">
+      <h2>Mở phòng</h2>
+      <div class="row">
+        <button id="openRoomBtn" class="btn-primary btn-big grow" type="button">Mở phòng cho lớp (cần máy chủ)</button>
+        <button id="openDemoBtn" class="btn-orange btn-big grow" type="button">Chạy thử bài này trên 1 máy</button>
+      </div>
+      <p class="small muted" id="openRoomStatus"></p>
+    </div>
+  </section>
+
+  <!-- TEACHER ROOM -->
+  <section id="view-teacher" class="hidden">
+    <div class="card" id="teacherLobbyCard">
+      <div class="row">
+        <h2 class="grow" style="margin:0" id="teacherTitle">Phòng chờ</h2>
+        <span class="badge demo hidden" id="demoBadge">DÙNG THỬ — học sinh mô phỏng</span>
+        <span class="badge" id="teacherPlayerCount">0 học sinh</span>
+      </div>
+      <p class="muted" style="text-align:center;margin-top:14px">Học sinh nhập mã phòng hoặc quét mã QR:</p>
+      <div class="roomcode" id="roomCodeBig">------</div>
+      <div id="qrBox"></div>
+      <p class="joinlink" id="joinLinkText"></p>
+      <div class="row" style="justify-content:center;margin-top:8px">
+        <button id="copyLinkBtn" class="btn-ghost" type="button">Sao chép liên kết vào phòng</button>
+      </div>
+      <h3>Học sinh đã vào</h3>
+      <div class="players" id="lobbyPlayers"></div>
+      <p class="muted" id="lobbyEmpty">Chưa có học sinh nào vào phòng.</p>
+      <div class="row" style="margin-top:18px">
+        <button id="startBtn" class="btn-primary btn-big grow" type="button">Bắt đầu câu 1</button>
+        <button id="closeRoomBtn" class="btn-danger" type="button">Đóng phòng</button>
+      </div>
+    </div>
+
+    <div class="card hidden" id="teacherPlayCard">
+      <div class="row">
+        <span class="badge" id="teacherQBadge">Câu 1/5</span>
+        <span class="badge ok" id="teacherAnsweredBadge">Đã trả lời 0/0</span>
+        <span class="badge demo hidden" id="demoBadge2">DÙNG THỬ</span>
+        <div class="spacer"></div>
+        <div class="timer hidden" id="teacherTimer">--</div>
+      </div>
+      <div class="progressline"><div id="teacherProgress" style="width:0%"></div></div>
+      <div class="qtext" id="teacherQText" style="margin-top:14px"></div>
+      <div id="teacherQBody"></div>
+      <div id="teacherStats" style="margin-top:16px"></div>
+      <div class="explain hidden" id="teacherExplain"></div>
+      <h3>Trạng thái học sinh</h3>
+      <div class="players" id="playPlayers"></div>
+      <div class="row" style="margin-top:18px">
+        <button id="revealBtn" class="btn-orange btn-big grow" type="button">Chốt đáp án</button>
+        <button id="nextBtn" class="btn-primary btn-big grow hidden" type="button">Câu tiếp theo</button>
+        <button id="finishBtn" class="btn-teal btn-big grow hidden" type="button">Kết thúc &amp; xem kết quả</button>
+        <button id="finishEarlyBtn" class="btn-ghost" type="button">Kết thúc sớm</button>
+      </div>
+    </div>
+
+    <div class="card hidden" id="teacherResultCard">
+      <div class="row">
+        <h2 class="grow" style="margin:0">Kết quả</h2>
+        <span class="badge demo hidden" id="demoBadge3">DÙNG THỬ</span>
+      </div>
+      <div class="podium" id="podium"></div>
+      <div style="overflow-x:auto"><table id="resultTable"></table></div>
+      <div class="row" style="margin-top:18px">
+        <button id="exportCsvBtn" class="btn-teal btn-big grow" type="button">Xuất báo cáo CSV (mở bằng Excel)</button>
+        <button id="backSetupBtn" class="btn-ghost btn-big" type="button">Về soạn bài</button>
+      </div>
+      <p class="small muted">Cột “Rời màn hình” là số lần học sinh rời khỏi màn hình làm bài (chuyển ứng dụng/thẻ khác), chỉ để giáo viên nắm tình hình, không trừ điểm.</p>
+    </div>
+  </section>
+
+  <!-- STUDENT JOIN -->
+  <section id="view-join" class="hidden">
+    <div class="card" style="max-width:640px;margin:0 auto">
+      <h2>Vào phòng làm bài</h2>
+      <label class="f" for="joinCode">Mã phòng (6 số)</label>
+      <input type="text" id="joinCode" inputmode="numeric" autocomplete="off" maxlength="6"
+             style="font-size:30px;font-weight:900;letter-spacing:6px;text-align:center">
+      <label class="f" for="joinName">Họ và tên</label>
+      <input type="text" id="joinName" autocomplete="off" placeholder="Ví dụ: Nguyễn Văn An">
+      <label class="f" for="joinClass">Lớp</label>
+      <input type="text" id="joinClass" autocomplete="off" placeholder="Ví dụ: 12T8">
+      <label class="f">Chọn con vật của em</label>
+      <div class="avatars" id="avatarPicker"></div>
+      <button id="joinBtn" class="btn-teal btn-big" type="button" style="width:100%;margin-top:18px">Vào phòng</button>
+      <p class="small" id="joinStatus"></p>
+    </div>
+  </section>
+
+  <!-- STUDENT PLAY -->
+  <section id="view-student" class="hidden">
+    <div class="card" id="studentWaitCard">
+      <div class="bigwait">
+        <div class="ava" id="studentWaitAva">🐶</div>
+        <div class="msg" id="studentWaitMsg">Đã vào phòng. Chờ giáo viên bắt đầu nhé!</div>
+        <p class="muted" id="studentWaitSub"></p>
+      </div>
+    </div>
+    <div class="card hidden" id="studentPlayCard">
+      <div class="row">
+        <span class="badge" id="studentQBadge">Câu 1/5</span>
+        <span class="badge ok" id="studentAnsweredBadge"></span>
+        <div class="spacer"></div>
+        <div class="timer hidden" id="studentTimer">--</div>
+      </div>
+      <div class="progressline"><div id="studentProgress" style="width:0%"></div></div>
+      <div class="qtext" id="studentQText" style="margin-top:14px"></div>
+      <div id="studentQBody"></div>
+      <div class="resultbanner hidden" id="studentResult"></div>
+      <div class="explain hidden" id="studentExplain"></div>
+      <p class="muted" id="studentHint">Em có thể đổi đáp án cho tới khi giáo viên chốt.</p>
+    </div>
+    <div class="card hidden" id="studentResultCard">
+      <div class="bigwait">
+        <div class="ava" id="studentFinalAva">🏆</div>
+        <div class="msg" id="studentFinalMsg">Đã hoàn thành!</div>
+        <p class="muted" id="studentFinalSub"></p>
+      </div>
+      <div class="podium" id="studentPodium"></div>
+      <div style="overflow-x:auto"><table id="studentBoard"></table></div>
+    </div>
+  </section>
+</div>
+
+<button id="fsBtn" type="button" title="Toàn màn hình (phím F)">⛶ Toàn màn hình</button>
+<div class="toast" id="toast" role="status"></div>
+<script>
+"use strict";
+/* ============================================================
+   CẤU HÌNH — dán địa chỉ Web app Apps Script vào BACKEND_URL
+   (kết thúc bằng /exec), hoặc nhập trong mục Cài đặt máy chủ
+   ở trang chủ. Xem HUONG-DAN.txt.
+   ============================================================ */
+const CONFIG = {
+  BACKEND_URL: ""
+};
+
+/* __PURE_START__ (hàm thuần, dùng cho kiểm thử tự động) */
+function hashSeed(str){
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function mulberry32(seed){
+  let a = seed >>> 0;
+  return function(){
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+/* Thứ tự phương án xáo trộn ổn định theo học sinh + câu hỏi.
+   Trả về mảng các chỉ số gốc theo thứ tự hiển thị. */
+function shuffledOrder(playerId, qIndex, n){
+  const rnd = mulberry32(hashSeed(String(playerId) + "|" + qIndex));
+  const arr = [];
+  for (let i = 0; i < n; i++) arr.push(i);
+  for (let i = n - 1; i > 0; i--){
+    const j = Math.floor(rnd() * (i + 1));
+    const t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+  }
+  return arr;
+}
+function escapeHtml(s){
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+/* Hiển thị văn bản câu hỏi: giữ xuống dòng (CSS pre-wrap),
+   khối ```...``` thành <pre class="codeblock">, `mã` thành <code>. */
+function renderRichText(text){
+  const parts = String(text == null ? "" : text).split(/```/);
+  let html = "";
+  for (let i = 0; i < parts.length; i++){
+    if (i % 2 === 1){
+      let code = parts[i];
+      if (code.charAt(0) === "\n") code = code.slice(1);
+      if (code.charAt(code.length - 1) === "\n") code = code.slice(0, -1);
+      html += '<pre class="codeblock">' + escapeHtml(code) + "</pre>";
+    } else {
+      html += escapeHtml(parts[i]).replace(/`([^`\n]+)`/g, "<code>$1</code>");
+    }
+  }
+  return html;
+}
+/* Chấm một câu: MCQ 1 điểm, Đúng/Sai mỗi ý 0,25 điểm. */
+function scoreAnswer(question, choice){
+  if (choice === null || choice === undefined) return 0;
+  if (question.type === "tf"){
+    if (!Array.isArray(choice)) return 0;
+    let pts = 0;
+    for (let i = 0; i < 4; i++) if (choice[i] === question.answers[i]) pts += 0.25;
+    return pts;
+  }
+  return choice === question.correct ? 1 : 0;
+}
+function score10(points, totalQ){
+  if (!totalQ) return 0;
+  return Math.round((points / totalQ) * 100) / 10;
+}
+/* Phân tích CSV/TSV có dấu ngoặc kép, tự nhận dấu phân cách , ; hoặc tab. */
+function parseDelimited(text){
+  text = String(text || "").replace(/^\uFEFF/, "");
+  const firstLine = text.split(/\r?\n/)[0] || "";
+  let delim = ",";
+  const counts = { ",": 0, ";": 0, "\t": 0 };
+  let inQ = false;
+  for (let i = 0; i < firstLine.length; i++){
+    const c = firstLine[i];
+    if (c === '"') inQ = !inQ;
+    else if (!inQ && counts.hasOwnProperty(c)) counts[c]++;
+  }
+  if (counts["\t"] >= counts[","] && counts["\t"] >= counts[";"] && counts["\t"] > 0) delim = "\t";
+  else if (counts[";"] > counts[","]) delim = ";";
+  const rows = [];
+  let row = [], cell = "", quoted = false;
+  for (let i = 0; i < text.length; i++){
+    const c = text[i];
+    if (quoted){
+      if (c === '"'){
+        if (text[i + 1] === '"'){ cell += '"'; i++; }
+        else quoted = false;
+      } else cell += c;
+    } else if (c === '"' && cell === ""){
+      quoted = true;
+    } else if (c === delim){
+      row.push(cell); cell = "";
+    } else if (c === "\n" || c === "\r"){
+      if (c === "\r" && text[i + 1] === "\n") i++;
+      row.push(cell); cell = "";
+      rows.push(row); row = [];
+    } else cell += c;
+  }
+  row.push(cell);
+  rows.push(row);
+  return rows.filter(r => r.some(c => String(c).trim() !== ""));
+}
+function normHeader(s){
+  return String(s || "").trim().toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d").replace(/[^a-z0-9]/g, "");
+}
+/* Một hàng dữ liệu -> câu hỏi. Cột: Loai,CauHoi,A,B,C,D,DapAn,GiaiThich
+   TN: DapAn = A/B/C/D (hoặc 1-4). DS: A-D là ý a-d, DapAn = 4 chữ D/S
+   (chấp nhận Đ/S, T/F, 1/0, cách nhau bởi dấu cách/phẩy). */
+function rowToQuestion(cells){
+  const get = i => String(cells[i] == null ? "" : cells[i]).trim();
+  const typeRaw = normHeader(get(0));
+  const text = String(cells[1] == null ? "" : cells[1]).trim();
+  const opts = [get(2), get(3), get(4), get(5)];
+  const ans = get(6);
+  const explanation = get(7);
+  if (!text) return null;
+  const isTf = ["ds", "tf", "dungsai", "truefalse"].indexOf(typeRaw) >= 0;
+  if (isTf){
+    const chars = ans.toUpperCase().replace(/Đ/g, "D").replace(/[^DSTF10]/g, "");
+    if (chars.length !== 4) throw new Error("Câu Đúng/Sai cần DapAn gồm 4 chữ D/S, ví dụ DSDS. Đang có: \"" + ans + "\"");
+    const answers = chars.split("").map(c => c === "D" || c === "T" || c === "1");
+    return { type: "tf", text: text, statements: opts, answers: answers, explanation: explanation };
+  }
+  let correct = -1;
+  const a = ans.toUpperCase().trim();
+  if (/^[ABCD]$/.test(a)) correct = "ABCD".indexOf(a);
+  else if (/^[1-4]$/.test(a)) correct = parseInt(a, 10) - 1;
+  else throw new Error("Câu trắc nghiệm cần DapAn là A, B, C hoặc D. Đang có: \"" + ans + "\"");
+  return { type: "mcq", text: text, options: opts, correct: correct, explanation: explanation };
+}
+function rowsToQuestions(rows){
+  if (!rows.length) return [];
+  let start = 0;
+  const h = rows[0].map(normHeader);
+  if (h[0] === "loai" || (h[1] === "cauhoi" && h[6] === "dapan")) start = 1;
+  const out = [], errors = [];
+  for (let i = start; i < rows.length; i++){
+    try {
+      const q = rowToQuestion(rows[i]);
+      if (q) out.push(q);
+    } catch (e){ errors.push("Dòng " + (i + 1) + ": " + e.message); }
+  }
+  if (errors.length) throw new Error(errors.join("\n"));
+  return out;
+}
+function normalizeQuestion(q){
+  if (!q || typeof q !== "object") return null;
+  const text = String(q.text || q.question || "").trim();
+  if (!text) return null;
+  if (q.type === "tf"){
+    const st = (q.statements || []).slice(0, 4).map(s => String(s || ""));
+    while (st.length < 4) st.push("");
+    const an = (q.answers || []).slice(0, 4).map(v => v === true || v === "D" || v === "Đ" || v === 1);
+    while (an.length < 4) an.push(true);
+    return { type: "tf", text: text, statements: st, answers: an, explanation: String(q.explanation || "") };
+  }
+  const opts = (q.options || []).slice(0, 4).map(s => String(s || ""));
+  while (opts.length < 4) opts.push("");
+  let correct = parseInt(q.correct, 10);
+  if (isNaN(correct) || correct < 0 || correct > 3) correct = 0;
+  return { type: "mcq", text: text, options: opts, correct: correct, explanation: String(q.explanation || "") };
+}
+function parseJsonImport(text){
+  const data = JSON.parse(text);
+  const list = Array.isArray(data) ? data : (data.questions || []);
+  const questions = list.map(normalizeQuestion).filter(Boolean);
+  return { title: (!Array.isArray(data) && data.title) ? String(data.title) : "", questions: questions };
+}
+function choiceToText(question, choice){
+  if (choice === null || choice === undefined) return "(không trả lời)";
+  if (question.type === "tf"){
+    if (!Array.isArray(choice)) return "(không trả lời)";
+    return choice.map((v, i) => "abcd"[i] + "=" + (v === null || v === undefined ? "?" : (v ? "Đúng" : "Sai"))).join("; ");
+  }
+  return "ABCD"[choice] + ". " + String(question.options[choice] || "").replace(/\s+/g, " ").slice(0, 80);
+}
+function csvCell(v){
+  const s = String(v == null ? "" : v);
+  return /[",\n\r;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+/* Báo cáo CSV: mỗi học sinh một dòng, chi tiết từng câu + phần tổng kết. */
+function buildReportCsv(quiz, players){
+  const lines = [];
+  const head = ["Họ và tên", "Lớp", "Điểm (thang 10)", "Điểm thô", "Tổng số câu", "Rời màn hình (lần)"];
+  quiz.questions.forEach((q, i) => {
+    head.push("Câu " + (i + 1) + " - đáp án học sinh");
+    head.push("Câu " + (i + 1) + " - điểm");
+  });
+  lines.push(head.map(csvCell).join(","));
+  const sorted = players.slice().sort((a, b) => b.score - a.score || String(a.name).localeCompare(String(b.name), "vi"));
+  sorted.forEach(p => {
+    const row = [p.name, p.className, String(p.score10).replace(".", ","), String(p.score).replace(".", ","),
+                 quiz.questions.length, p.leaveCount || 0];
+    quiz.questions.forEach((q, i) => {
+      const a = (p.answers || [])[i];
+      row.push(choiceToText(q, a ? a.choice : null));
+      row.push(a ? String(a.points).replace(".", ",") : "0");
+    });
+    lines.push(row.map(csvCell).join(","));
+  });
+  lines.push("");
+  lines.push(["TỔNG KẾT TỪNG CÂU"].map(csvCell).join(","));
+  lines.push(["Câu", "Loại", "Số học sinh trả lời", "Điểm trung bình của câu", "Tỉ lệ đạt điểm tối đa (%)"].map(csvCell).join(","));
+  quiz.questions.forEach((q, i) => {
+    let answered = 0, sum = 0, full = 0;
+    players.forEach(p => {
+      const a = (p.answers || [])[i];
+      if (a && a.choice !== null && a.choice !== undefined){ answered++; sum += a.points; if (a.points >= 1) full++; }
+    });
+    const avg = players.length ? Math.round((sum / players.length) * 100) / 100 : 0;
+    const pct = players.length ? Math.round((full / players.length) * 100) : 0;
+    lines.push([i + 1, q.type === "tf" ? "Đúng/Sai 4 ý" : "Trắc nghiệm", answered,
+                String(avg).replace(".", ","), pct].map(csvCell).join(","));
+  });
+  return "\uFEFF" + lines.join("\r\n");
+}
+/* __PURE_END__ */
+
+const AVATARS = ["🐶","🐱","🐰","🦊","🐼","🐸","🐵","🦁","🐯","🐷","🐨","🦉","🐢","🦄","🐙","🦋"];
+const SAMPLE_QUIZ = {
+  title: "Bài mẫu — Câu hỏi mẫu để thử hệ thống",
+  timePerQuestion: 30,
+  questions: [
+    { type: "mcq",
+      text: "[Câu hỏi mẫu để thử hệ thống] Thiết bị nào lưu trữ dữ liệu lâu dài, kể cả khi tắt máy?",
+      options: ["RAM", "Ổ cứng (HDD/SSD)", "CPU", "Màn hình"], correct: 1,
+      explanation: "Ổ cứng lưu dữ liệu lâu dài; RAM mất dữ liệu khi tắt máy." },
+    { type: "mcq",
+      text: "[Câu hỏi mẫu để thử hệ thống] Đoạn mã HTML sau hiển thị nội dung gì trên trang web?\n```\n<p>Xin chào <b>các em</b>!</p>\n```",
+      options: ["Xin chào các em! (chữ “các em” in đậm)",
+                "<p>Xin chào <b>các em</b>!</p>",
+                "Xin chào các em! (toàn bộ in đậm)",
+                "Không hiển thị gì vì mã sai"],
+      correct: 0,
+      explanation: "Thẻ <p> tạo đoạn văn, thẻ <b> làm in đậm phần chữ bên trong." },
+    { type: "tf",
+      text: "[Câu hỏi mẫu để thử hệ thống] Xét các phát biểu về mạng máy tính:",
+      statements: ["Địa chỉ IPv4 gồm 4 số thập phân cách nhau bởi dấu chấm.",
+                   "Wi-Fi là mạng có dây dùng cáp xoắn đôi.",
+                   "Trình duyệt web dùng giao thức HTTP/HTTPS để tải trang web.",
+                   "Địa chỉ IP của hai máy trong cùng mạng LAN có thể trùng nhau."],
+      answers: [true, false, true, false],
+      explanation: "Wi-Fi là mạng không dây; các máy trong cùng mạng LAN phải có IP khác nhau." },
+    { type: "mcq",
+      text: "[Câu hỏi mẫu để thử hệ thống] Trong SQL, câu lệnh nào dùng để lấy dữ liệu từ bảng hoc_sinh?",
+      options: ["INSERT INTO hoc_sinh VALUES (...)", "SELECT * FROM hoc_sinh",
+                "DELETE FROM hoc_sinh", "UPDATE hoc_sinh SET ..."], correct: 1,
+      explanation: "SELECT dùng để truy vấn (lấy) dữ liệu." },
+    { type: "mcq",
+      text: "[Câu hỏi mẫu để thử hệ thống] Mật khẩu nào sau đây an toàn nhất?",
+      options: ["12345678", "ngaysinh2008", "M@uXanh#2026!Kem", "matkhau"], correct: 2,
+      explanation: "Mật khẩu dài, có chữ hoa, chữ thường, số và kí tự đặc biệt thì khó đoán hơn." }
+  ]
+};
+
+const $ = id => document.getElementById(id);
+const LETTERS = ["A", "B", "C", "D"];
+const OPT_COLORS = ["#2563eb", "#0d9488", "#ea580c", "#7c3aed"];
+let toastTimer = null;
+function toast(msg, isErr){
+  const t = $("toast");
+  t.textContent = msg;
+  t.className = "toast" + (isErr ? " err" : "");
+  t.style.display = "block";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.style.display = "none"; }, isErr ? 6000 : 3500);
+}
+function showView(name){
+  ["home", "setup", "teacher", "join", "student"].forEach(v => {
+    $("view-" + v).classList.toggle("hidden", v !== name);
+  });
+  window.scrollTo(0, 0);
+}
+function backendUrl(){
+  return (localStorage.getItem("tnnd_backend") || CONFIG.BACKEND_URL || "").trim();
+}
+async function apiPost(action, payload){
+  const url = backendUrl();
+  if (!url) throw new Error("Chưa cài đặt địa chỉ máy chủ. Cô dán địa chỉ /exec ở trang chủ, hoặc dùng chế độ dùng thử trên 1 máy.");
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(Object.assign({ action: action }, payload || {}))
+  });
+  const data = await res.json();
+  if (!data.ok) throw new Error(data.error || "Máy chủ báo lỗi không rõ nguyên nhân.");
+  return data;
+}
+async function apiGet(action, params){
+  const url = backendUrl();
+  if (!url) throw new Error("Chưa cài đặt địa chỉ máy chủ.");
+  const qs = new URLSearchParams(Object.assign({ action: action }, params || {}));
+  const res = await fetch(url + "?" + qs.toString());
+  const data = await res.json();
+  if (!data.ok) throw new Error(data.error || "Máy chủ báo lỗi không rõ nguyên nhân.");
+  return data;
+}
+function joinUrlFor(code){
+  const base = location.href.split("?")[0].split("#")[0];
+  return base + "?room=" + code;
+}
+function downloadFile(name, content, mime){
+  const blob = new Blob([content], { type: mime || "text/plain;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+/* ---------------- Soạn bài / thư viện ---------------- */
+let quiz = loadDraft() || JSON.parse(JSON.stringify(SAMPLE_QUIZ));
+function loadDraft(){
+  try {
+    const d = JSON.parse(localStorage.getItem("tnnd_draft") || "null");
+    if (d && Array.isArray(d.questions)) return d;
+  } catch (e) { /* bỏ qua */ }
+  return null;
+}
+function saveDraft(){
+  localStorage.setItem("tnnd_draft", JSON.stringify(quiz));
+}
+function library(){
+  try { return JSON.parse(localStorage.getItem("tnnd_library") || "[]"); }
+  catch (e) { return []; }
+}
+function setLibrary(list){ localStorage.setItem("tnnd_library", JSON.stringify(list)); }
+function syncQuizFromInputs(){
+  /* Chỉ đồng bộ khi màn soạn bài đang mở; nếu chưa mở lần nào,
+     ô nhập còn trống và sẽ xoá mất tên bài mẫu/bài đã lưu. */
+  if ($("view-setup").classList.contains("hidden")) return;
+  quiz.title = $("quizTitle").value.trim();
+  quiz.timePerQuestion = Math.max(0, parseInt($("quizTime").value, 10) || 0);
+  saveDraft();
+}
+function renderSetup(){
+  $("quizTitle").value = quiz.title || "";
+  $("quizTime").value = quiz.timePerQuestion || 0;
+  renderLibrary();
+  renderEditor();
+}
+function renderLibrary(){
+  const list = library();
+  const box = $("libraryList");
+  if (!list.length){
+    box.innerHTML = '<p class="muted small">Chưa có bài nào trong thư viện. Soạn xong bấm “Lưu bài” để dùng lại lần sau.</p>';
+    return;
+  }
+  box.innerHTML = "<h3>Bài đã lưu</h3>" + list.map((q, i) =>
+    '<div class="libitem"><div class="grow"><b>' + escapeHtml(q.title || "(chưa đặt tên)") + "</b>" +
+    '<div class="small muted">' + q.questions.length + " câu" +
+    (q.timePerQuestion ? " · " + q.timePerQuestion + " giây/câu" : " · không giới hạn giờ") + "</div></div>" +
+    '<button type="button" class="btn-primary" data-lib-load="' + i + '">Mở bài</button>' +
+    '<button type="button" class="btn-ghost" data-lib-dup="' + i + '">Nhân bản</button>' +
+    '<button type="button" class="btn-danger" data-lib-del="' + i + '">Xoá</button></div>'
+  ).join("");
+  box.querySelectorAll("[data-lib-load]").forEach(b => b.onclick = () => {
+    quiz = JSON.parse(JSON.stringify(library()[+b.dataset.libLoad]));
+    saveDraft(); renderSetup(); toast("Đã mở bài: " + (quiz.title || ""));
+  });
+  box.querySelectorAll("[data-lib-dup]").forEach(b => b.onclick = () => {
+    const list2 = library();
+    const copy = JSON.parse(JSON.stringify(list2[+b.dataset.libDup]));
+    copy.title = (copy.title || "Bài") + " (bản sao)";
+    list2.push(copy); setLibrary(list2); renderLibrary(); toast("Đã nhân bản bài.");
+  });
+  box.querySelectorAll("[data-lib-del]").forEach(b => b.onclick = () => {
+    const list2 = library();
+    const removed = list2.splice(+b.dataset.libDel, 1)[0];
+    setLibrary(list2); renderLibrary();
+    toast("Đã xoá bài: " + (removed.title || ""));
+  });
+}
+function renderEditor(){
+  $("qCount").textContent = quiz.questions.length;
+  const box = $("editorList");
+  if (!quiz.questions.length){
+    box.innerHTML = '<p class="muted">Chưa có câu hỏi nào. Nhập hàng loạt ở trên, hoặc bấm “+ Câu trắc nghiệm”.</p>';
+    return;
+  }
+  box.innerHTML = quiz.questions.map((q, i) => {
+    let body = "";
+    if (q.type === "tf"){
+      body = q.statements.map((s, j) =>
+        '<div class="optedit"><div class="letter" style="background:' + OPT_COLORS[j] + '">' + "abcd"[j] + "</div>" +
+        '<textarea rows="2" data-q="' + i + '" data-stmt="' + j + '" placeholder="Ý ' + "abcd"[j] + '">' + escapeHtml(s) + "</textarea>" +
+        '<button type="button" class="' + (q.answers[j] ? "btn-teal" : "btn-orange") + '" data-q="' + i + '" data-tf-toggle="' + j + '">' +
+        (q.answers[j] ? "Đúng" : "Sai") + "</button></div>"
+      ).join("");
+    } else {
+      body = q.options.map((o, j) =>
+        '<div class="optedit"><div class="letter" style="background:' + OPT_COLORS[j] + '">' + LETTERS[j] + "</div>" +
+        '<textarea rows="2" data-q="' + i + '" data-opt="' + j + '" placeholder="Phương án ' + LETTERS[j] + '">' + escapeHtml(o) + "</textarea>" +
+        '<button type="button" class="' + (q.correct === j ? "btn-teal" : "btn-ghost") + '" data-q="' + i + '" data-correct="' + j + '">' +
+        (q.correct === j ? "✓ Đáp án đúng" : "Đặt đúng") + "</button></div>"
+      ).join("");
+    }
+    return '<div class="qedit"><div class="head">' +
+      '<span class="badge">Câu ' + (i + 1) + " · " + (q.type === "tf" ? "Đúng/Sai 4 ý" : "Trắc nghiệm") + "</span>" +
+      '<div class="spacer"></div>' +
+      '<button type="button" class="btn-ghost" data-q="' + i + '" data-move="-1" title="Đưa lên">↑</button>' +
+      '<button type="button" class="btn-ghost" data-q="' + i + '" data-move="1" title="Đưa xuống">↓</button>' +
+      '<button type="button" class="btn-ghost" data-q="' + i + '" data-dup="1">Nhân bản</button>' +
+      '<button type="button" class="btn-danger" data-q="' + i + '" data-del="1">Xoá câu</button></div>' +
+      '<label class="f">Nội dung câu hỏi (bọc mã trong ``` để hiển thị dạng mã)</label>' +
+      '<textarea rows="3" data-q="' + i + '" data-text="1">' + escapeHtml(q.text) + "</textarea>" +
+      body +
+      '<label class="f">Giải thích (hiển thị sau khi chốt đáp án, có thể để trống)</label>' +
+      '<textarea rows="2" data-q="' + i + '" data-explain="1">' + escapeHtml(q.explanation || "") + "</textarea></div>";
+  }).join("");
+  box.querySelectorAll("textarea").forEach(t => {
+    t.addEventListener("input", () => {
+      const q = quiz.questions[+t.dataset.q];
+      if (t.dataset.text) q.text = t.value;
+      else if (t.dataset.explain) q.explanation = t.value;
+      else if (t.dataset.opt !== undefined && t.dataset.opt !== "") q.options[+t.dataset.opt] = t.value;
+      else if (t.dataset.stmt !== undefined && t.dataset.stmt !== "") q.statements[+t.dataset.stmt] = t.value;
+      saveDraft();
+    });
+  });
+  box.querySelectorAll("[data-correct]").forEach(b => b.onclick = () => {
+    quiz.questions[+b.dataset.q].correct = +b.dataset.correct;
+    saveDraft(); renderEditor();
+  });
+  box.querySelectorAll("[data-tf-toggle]").forEach(b => b.onclick = () => {
+    const q = quiz.questions[+b.dataset.q];
+    q.answers[+b.dataset.tfToggle] = !q.answers[+b.dataset.tfToggle];
+    saveDraft(); renderEditor();
+  });
+  box.querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
+    quiz.questions.splice(+b.dataset.q, 1); saveDraft(); renderEditor();
+  });
+  box.querySelectorAll("[data-dup]").forEach(b => b.onclick = () => {
+    const i = +b.dataset.q;
+    quiz.questions.splice(i + 1, 0, JSON.parse(JSON.stringify(quiz.questions[i])));
+    saveDraft(); renderEditor();
+  });
+  box.querySelectorAll("[data-move]").forEach(b => b.onclick = () => {
+    const i = +b.dataset.q, j = i + (+b.dataset.move);
+    if (j < 0 || j >= quiz.questions.length) return;
+    const t = quiz.questions[i]; quiz.questions[i] = quiz.questions[j]; quiz.questions[j] = t;
+    saveDraft(); renderEditor();
+  });
+}
+function validateQuiz(){
+  syncQuizFromInputs();
+  if (!quiz.title) return "Cô đặt tên bài trước đã ạ.";
+  if (!quiz.questions.length) return "Bài chưa có câu hỏi nào.";
+  for (let i = 0; i < quiz.questions.length; i++){
+    const q = quiz.questions[i];
+    if (!String(q.text || "").trim()) return "Câu " + (i + 1) + " chưa có nội dung.";
+    const parts = q.type === "tf" ? q.statements : q.options;
+    for (let j = 0; j < 4; j++){
+      if (!String(parts[j] || "").trim())
+        return "Câu " + (i + 1) + (q.type === "tf" ? " ý " + "abcd"[j] : " phương án " + LETTERS[j]) + " đang trống.";
+    }
+  }
+  return "";
+}
+function applyImported(title, questions, sourceLabel){
+  if (!questions.length) throw new Error("Không đọc được câu hỏi nào từ " + sourceLabel + ".");
+  quiz.questions = questions;
+  if (title) quiz.title = title;
+  saveDraft(); renderSetup();
+  $("importStatus").textContent = "Đã nhập " + questions.length + " câu từ " + sourceLabel +
+    " (" + questions.filter(q => q.type === "tf").length + " câu Đúng/Sai). Cô kiểm tra lại bên dưới trước khi mở phòng.";
+  toast("Đã nhập " + questions.length + " câu hỏi.");
+}
+async function handleImportFile(file){
+  const name = file.name.toLowerCase();
+  if (name.endsWith(".xlsx") || name.endsWith(".xls")){
+    if (typeof XLSX === "undefined")
+      throw new Error("Thư viện đọc Excel chưa tải được (mạng chặn CDN). Cô lưu tệp thành CSV rồi nhập lại, hoặc dán nội dung vào ô bên dưới.");
+    const buf = await file.arrayBuffer();
+    const wb = XLSX.read(buf, { type: "array" });
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: "" });
+    applyImported("", rowsToQuestions(rows), "tệp Excel " + file.name);
+    return;
+  }
+  const text = await file.text();
+  if (name.endsWith(".json")){
+    const r = parseJsonImport(text);
+    applyImported(r.title, r.questions, "tệp JSON " + file.name);
+  } else {
+    applyImported("", rowsToQuestions(parseDelimited(text)), "tệp " + file.name);
+  }
+}
+
+/* ---------------- Phòng giáo viên (thật + dùng thử) ---------------- */
+let teacher = null;      /* {mode, code, key, quiz, state, pollTimer, demo} */
+let teacherTick = null;
+
+function computeScores(quizObj, players){
+  players.forEach(p => {
+    let pts = 0;
+    quizObj.questions.forEach((q, i) => {
+      const a = (p.answers || [])[i];
+      if (a) { a.points = scoreAnswer(q, a.choice); pts += a.points; }
+    });
+    p.score = Math.round(pts * 100) / 100;
+    p.score10 = score10(pts, quizObj.questions.length);
+  });
+  return players;
+}
+function leaderboardOf(players){
+  return players.slice().sort((a, b) => b.score - a.score || String(a.name).localeCompare(String(b.name), "vi"));
+}
+function enterTeacherRoom(mode, code, key){
+  stopTeacherPolling();
+  teacher = { mode: mode, code: code, key: key || "", quiz: JSON.parse(JSON.stringify(quiz)),
+              state: null, pollTimer: null, autoRevealFor: -1, demo: null };
+  if (mode === "real"){
+    localStorage.setItem("tnnd_teacher_room", JSON.stringify({ code: code, key: key, quiz: teacher.quiz }));
+  }
+  showView("teacher");
+  $("teacherTitle").textContent = teacher.quiz.title || "Phòng trắc nghiệm";
+  $("roomCodeBig").textContent = code;
+  const link = joinUrlFor(code);
+  $("joinLinkText").textContent = mode === "demo"
+    ? "Chế độ dùng thử trên 1 máy — học sinh mô phỏng tự vào phòng."
+    : link;
+  $("copyLinkBtn").style.display = mode === "demo" ? "none" : "";
+  ["demoBadge", "demoBadge2", "demoBadge3"].forEach(id =>
+    $(id).classList.toggle("hidden", mode !== "demo"));
+  renderQr(link);
+  if (mode === "demo") startDemo();
+  else pollTeacher();
+  startTeacherTick();
+}
+function renderQr(link){
+  const box = $("qrBox");
+  box.innerHTML = "";
+  if (teacher && teacher.mode === "demo") return;
+  if (typeof QRCode === "undefined" || !QRCode.toCanvas){
+    box.innerHTML = '<p class="muted">Mã QR chưa tải được (mạng chặn CDN). Học sinh nhập mã phòng hoặc mở liên kết bên dưới.</p>';
+    return;
+  }
+  const canvas = document.createElement("canvas");
+  box.appendChild(canvas);
+  QRCode.toCanvas(canvas, link, { width: 280, margin: 1 }, err => {
+    if (err) box.innerHTML = '<p class="muted">Không tạo được mã QR. Học sinh nhập mã phòng hoặc mở liên kết bên dưới.</p>';
+  });
+}
+function stopTeacherPolling(){
+  if (teacher && teacher.pollTimer) clearTimeout(teacher.pollTimer);
+  if (teacher && teacher.demo) teacher.demo.timers.forEach(clearTimeout);
+  if (teacherTick) clearInterval(teacherTick);
+  teacherTick = null;
+}
+async function pollTeacher(){
+  if (!teacher || teacher.mode !== "real") return;
+  try {
+    const data = await apiGet("teacherState", { room: teacher.code, key: teacher.key });
+    teacher.state = data.state;
+    renderTeacher();
+  } catch (e) {
+    toast(e.message, true);
+  }
+  if (teacher && teacher.mode === "real" && (!teacher.state || teacher.state.status !== "finished"))
+    teacher.pollTimer = setTimeout(pollTeacher, 2000);
+}
+async function teacherControl(cmd){
+  if (!teacher) return;
+  if (teacher.mode === "demo"){ demoControl(cmd); return; }
+  try {
+    const data = await apiPost("control", { room: teacher.code, key: teacher.key, cmd: cmd });
+    teacher.state = data.state;
+    renderTeacher();
+    if (cmd === "finish") localStorage.removeItem("tnnd_teacher_room");
+  } catch (e) { toast(e.message, true); }
+}
+function startTeacherTick(){
+  if (teacherTick) clearInterval(teacherTick);
+  teacherTick = setInterval(() => {
+    updateTimers();
+    /* Hết giờ: máy giáo viên tự chốt đáp án (cả thật lẫn dùng thử).
+       Vì vậy thẻ giáo viên phải mở trong lúc làm bài. */
+    if (teacher && teacher.state && teacher.state.status === "playing" &&
+        teacher.state.deadlineTs && Date.now() >= teacher.state.deadlineTs &&
+        teacher.autoRevealFor !== teacher.state.currentQ){
+      teacher.autoRevealFor = teacher.state.currentQ;
+      teacherControl("reveal");
+    }
+  }, 500);
+}
+function fmtCountdown(deadlineTs){
+  const s = Math.max(0, Math.ceil((deadlineTs - Date.now()) / 1000));
+  return s + " giây";
+}
+function updateTimers(){
+  const st = teacher && teacher.state;
+  const el = $("teacherTimer");
+  if (st && st.deadlineTs && (st.status === "playing")){
+    el.classList.remove("hidden");
+    el.textContent = fmtCountdown(st.deadlineTs);
+    el.classList.toggle("urgent", st.deadlineTs - Date.now() < 6000);
+  } else el.classList.add("hidden");
+  const sEl = $("studentTimer");
+  if (student && student.state && student.state.deadlineTs && student.state.status === "playing"){
+    sEl.classList.remove("hidden");
+    sEl.textContent = fmtCountdown(student.state.deadlineTs);
+    sEl.classList.toggle("urgent", student.state.deadlineTs - Date.now() < 6000);
+  } else sEl.classList.add("hidden");
+}
+function playerCard(p, showAnswered){
+  const st = showAnswered
+    ? (p.answered ? '<div class="st" style="color:var(--teal)">✓ Đã trả lời</div>'
+                  : '<div class="st muted">Đang suy nghĩ…</div>')
+    : '<div class="st muted">' + escapeHtml(p.className || "") + "</div>";
+  const leave = p.leaveCount ? '<div class="st" style="color:var(--orange)">Rời màn hình: ' + p.leaveCount + " lần</div>" : "";
+  return '<div class="player' + (showAnswered && p.answered ? " answered" : "") + '">' +
+    '<div class="ava">' + escapeHtml(p.avatar || "🐶") + "</div>" +
+    '<div class="nm">' + escapeHtml(p.name) + "</div>" + st + leave + "</div>";
+}
+function renderTeacher(){
+  const st = teacher.state;
+  if (!st) return;
+  computeScores(teacher.quiz, st.players);
+  $("teacherPlayerCount").textContent = st.playerCount + " học sinh";
+  $("teacherLobbyCard").classList.toggle("hidden", st.status !== "lobby");
+  $("teacherPlayCard").classList.toggle("hidden", !(st.status === "playing" || st.status === "revealed"));
+  $("teacherResultCard").classList.toggle("hidden", st.status !== "finished");
+  if (st.status === "lobby"){
+    $("lobbyPlayers").innerHTML = st.players.map(p => playerCard(p, false)).join("");
+    $("lobbyEmpty").style.display = st.players.length ? "none" : "";
+    $("startBtn").disabled = st.players.length === 0;
+    $("startBtn").textContent = st.players.length
+      ? "Bắt đầu câu 1 (" + st.players.length + " học sinh)"
+      : "Chờ học sinh vào phòng…";
+    return;
+  }
+  if (st.status === "finished"){
+    renderPodium($("podium"), leaderboardOf(st.players));
+    renderResultTable($("resultTable"), leaderboardOf(st.players), true);
+    return;
+  }
+  const q = teacher.quiz.questions[st.currentQ];
+  const revealed = st.status === "revealed";
+  $("teacherQBadge").textContent = "Câu " + (st.currentQ + 1) + "/" + st.totalQ +
+    (q.type === "tf" ? " · Đúng/Sai 4 ý" : " · Trắc nghiệm");
+  $("teacherAnsweredBadge").textContent = "Đã trả lời " + st.answeredCount + "/" + st.playerCount;
+  $("teacherProgress").style.width = (st.playerCount ? (st.answeredCount / st.playerCount) * 100 : 0) + "%";
+  $("teacherQText").innerHTML = renderRichText(q.text);
+  $("teacherQBody").innerHTML = questionBodyHtml(q, revealed, null, true);
+  $("teacherStats").innerHTML = statsHtml(q, st);
+  const ex = $("teacherExplain");
+  if (revealed && q.explanation){
+    ex.innerHTML = "<b>Giải thích:</b> " + renderRichText(q.explanation);
+    ex.classList.remove("hidden");
+  } else ex.classList.add("hidden");
+  $("playPlayers").innerHTML = st.players.map(p => playerCard(p, true)).join("");
+  $("revealBtn").classList.toggle("hidden", revealed);
+  const isLast = st.currentQ >= st.totalQ - 1;
+  $("nextBtn").classList.toggle("hidden", !(revealed && !isLast));
+  $("finishBtn").classList.toggle("hidden", !(revealed && isLast));
+  $("finishEarlyBtn").classList.toggle("hidden", revealed && isLast);
+  updateTimers();
+}
+/* Thân câu hỏi dùng chung: giáo viên xem (readOnly) và học sinh chọn.
+   myChoice: chỉ số gốc (MCQ) hoặc mảng boolean (TF). order: thứ tự hiển thị MCQ. */
+function questionBodyHtml(q, revealed, myChoice, readOnly, order){
+  if (q.type === "tf"){
+    return q.statements.map((s, j) => {
+      const mine = Array.isArray(myChoice) ? myChoice[j] : null;
+      let cls = "stmt", note = "";
+      if (revealed){
+        const ok = mine === q.answers[j];
+        cls += mine === null || mine === undefined ? "" : (ok ? " reveal-ok" : " reveal-bad");
+        note = '<div class="small" style="margin-top:8px"><b>Đáp án đúng: ' + (q.answers[j] ? "Đúng" : "Sai") + "</b>" +
+          (readOnly ? "" : (mine === null || mine === undefined ? " · Em chưa chọn ý này"
+            : ok ? " · Em chọn đúng (+0,25)" : " · Em chọn sai")) + "</div>";
+      }
+      const dis = (readOnly || revealed) ? " disabled" : "";
+      return '<div class="' + cls + '"><div class="txt">' + "abcd"[j] + ") " + renderRichText(s) + "</div>" +
+        '<div class="tfbtns">' +
+        '<button type="button" data-tf="' + j + '" data-val="1"' + dis +
+          ' class="' + (mine === true ? "pick-true" : "btn-ghost") + '">Đúng</button>' +
+        '<button type="button" data-tf="' + j + '" data-val="0"' + dis +
+          ' class="' + (mine === false ? "pick-false" : "btn-ghost") + '">Sai</button>' +
+        "</div>" + note + "</div>";
+    }).join("");
+  }
+  const ord = order || [0, 1, 2, 3];
+  return '<div class="opts">' + ord.map((origIdx, pos) => {
+    let cls = "opt c" + pos;
+    if (myChoice === origIdx) cls += " selected";
+    if (revealed) cls += origIdx === q.correct ? " reveal-correct" : " reveal-wrong";
+    const mark = revealed && origIdx === q.correct ? " ✓" : "";
+    const dis = (readOnly || revealed) ? " disabled" : "";
+    return '<button type="button" class="' + cls + '" data-opt="' + origIdx + '"' + dis + ">" +
+      '<span class="letter">' + LETTERS[pos] + "</span><span>" +
+      renderRichText(q.options[origIdx]) + mark + "</span></button>";
+  }).join("") + "</div>";
+}
+function statsHtml(q, st){
+  const players = st.players;
+  const total = Math.max(1, players.length);
+  if (q.type === "tf"){
+    return "<h3>Thống kê từng ý</h3>" + q.statements.map((s, j) => {
+      let dung = 0, sai = 0, chua = 0;
+      players.forEach(p => {
+        const a = (p.answers || [])[st.currentQ];
+        const v = a && Array.isArray(a.choice) ? a.choice[j] : null;
+        if (v === true) dung++; else if (v === false) sai++; else chua++;
+      });
+      const correctCount = q.answers[j] ? dung : sai;
+      return '<div class="statbar"><div class="lab"><span>Ý ' + "abcd"[j] +
+        " — đáp án đúng: " + (q.answers[j] ? "Đúng" : "Sai") + "</span><span>" +
+        correctCount + "/" + players.length + " em đúng</span></div>" +
+        '<div class="track"><div class="fill" style="width:' + (correctCount / total * 100) +
+        '%;background:var(--teal)"></div></div>' +
+        '<div class="small muted">Chọn Đúng: ' + dung + " · Chọn Sai: " + sai + " · Chưa chọn: " + chua + "</div></div>";
+    }).join("");
+  }
+  const counts = [0, 0, 0, 0];
+  players.forEach(p => {
+    const a = (p.answers || [])[st.currentQ];
+    if (a && typeof a.choice === "number") counts[a.choice]++;
+  });
+  return "<h3>Thống kê lựa chọn</h3>" + counts.map((c, j) =>
+    '<div class="statbar"><div class="lab"><span>' + LETTERS[j] + ". " +
+    escapeHtml(String(q.options[j]).replace(/\s+/g, " ").slice(0, 60)) +
+    (j === q.correct ? " ✓ (đáp án đúng)" : "") + "</span><span>" + c + " em</span></div>" +
+    '<div class="track"><div class="fill" style="width:' + (c / total * 100) +
+    "%;background:" + OPT_COLORS[j] + '"></div></div></div>'
+  ).join("");
+}
+function renderPodium(box, board){
+  const top = board.slice(0, 3);
+  const order = [top[1], top[0], top[2]].filter(Boolean);
+  const rankOf = p => board.indexOf(p) + 1;
+  box.innerHTML = order.map(p =>
+    '<div class="pod p' + rankOf(p) + '"><div class="ava">' + escapeHtml(p.avatar || "🐶") + "</div>" +
+    '<div class="nm">' + escapeHtml(p.name) + "</div>" +
+    '<div class="muted small">' + escapeHtml(p.className || "") + " · " + String(p.score10).replace(".", ",") + " điểm</div>" +
+    '<div class="bar">' + rankOf(p) + "</div></div>"
+  ).join("") || '<p class="muted">Chưa có học sinh nào.</p>';
+}
+function renderResultTable(table, board, teacherView){
+  table.innerHTML = "<tr><th>Hạng</th><th>Học sinh</th><th>Lớp</th><th>Điểm (thang 10)</th><th>Điểm thô</th>" +
+    (teacherView ? "<th>Rời màn hình</th>" : "") + "</tr>" +
+    board.map((p, i) =>
+      "<tr><td><b>" + (i + 1) + "</b></td><td>" + escapeHtml(p.avatar || "") + " " + escapeHtml(p.name) +
+      "</td><td>" + escapeHtml(p.className || "") + "</td><td><b>" + String(p.score10).replace(".", ",") +
+      "</b></td><td>" + String(p.score).replace(".", ",") + "</td>" +
+      (teacherView ? "<td>" + (p.leaveCount || 0) + " lần</td>" : "") + "</tr>"
+    ).join("");
+}
+
+/* ---------------- Chế độ dùng thử: 12 học sinh mô phỏng ---------------- */
+const DEMO_STUDENTS = [
+  ["Nguyễn Văn An", "12T8"], ["Trần Thị Bình", "12T8"], ["Lê Hoàng Cường", "12T9"],
+  ["Phạm Thu Dung", "12T9"], ["Võ Minh Đức", "12T10"], ["Đặng Ngọc Hà", "12T8"],
+  ["Bùi Quốc Huy", "12T9"], ["Hồ Thanh Lan", "12T10"], ["Ngô Văn Long", "12T8"],
+  ["Dương Mỹ Linh", "12T9"], ["Trịnh Công Minh", "12T10"], ["Lý Ngọc Nhi", "12T8"]
+];
+function startDemo(){
+  const demo = { timers: [], players: [], status: "lobby", currentQ: 0, deadlineTs: null, questionStartedAt: null };
+  teacher.demo = demo;
+  teacher.state = demoState();
+  renderTeacher();
+  DEMO_STUDENTS.forEach((s, i) => {
+    demo.timers.push(setTimeout(() => {
+      demo.players.push({
+        playerId: "demo-" + (i + 1), name: s[0], className: s[1],
+        avatar: AVATARS[i % AVATARS.length],
+        skill: 0.45 + Math.random() * 0.5,          /* độ chính xác mô phỏng */
+        leaveCount: (i === 3 || i === 8) ? 1 : 0,   /* 2 em có dấu rời màn hình */
+        answers: []
+      });
+      if (teacher && teacher.mode === "demo"){ teacher.state = demoState(); renderTeacher(); }
+    }, 500 + i * 650 + Math.random() * 500));
+  });
+}
+function demoState(){
+  const demo = teacher.demo;
+  const players = demo.players.map(p => {
+    const a = p.answers[demo.currentQ];
+    return { playerId: p.playerId, name: p.name, className: p.className, avatar: p.avatar,
+             leaveCount: p.leaveCount, answered: !!(a && a.choice !== null && a.choice !== undefined),
+             answers: p.answers, score: 0, score10: 0 };
+  });
+  return { status: demo.status, currentQ: demo.currentQ, totalQ: teacher.quiz.questions.length,
+           answeredCount: players.filter(p => p.answered).length,
+           playerCount: players.length, deadlineTs: demo.deadlineTs, players: players };
+}
+function demoRefresh(){ teacher.state = demoState(); renderTeacher(); }
+function demoScheduleAnswers(){
+  const demo = teacher.demo;
+  const q = teacher.quiz.questions[demo.currentQ];
+  const startedAt = Date.now();
+  demo.questionStartedAt = startedAt;
+  demo.deadlineTs = teacher.quiz.timePerQuestion
+    ? startedAt + teacher.quiz.timePerQuestion * 1000 : null;
+  demo.players.forEach(p => {
+    const delay = 2500 + Math.random() * 9000;
+    demo.timers.push(setTimeout(() => {
+      if (!teacher || teacher.mode !== "demo" || teacher.demo.status !== "playing" ||
+          teacher.demo.currentQ !== demo.currentQ) return;
+      let choice;
+      if (q.type === "tf"){
+        choice = q.answers.map(ans => Math.random() < p.skill ? ans : !ans);
+      } else if (Math.random() < p.skill){
+        choice = q.correct;
+      } else {
+        const wrong = [0, 1, 2, 3].filter(j => j !== q.correct);
+        choice = wrong[Math.floor(Math.random() * wrong.length)];
+      }
+      p.answers[demo.currentQ] = { choice: choice, responseMs: Date.now() - startedAt };
+      demoRefresh();
+    }, delay));
+  });
+}
+function demoControl(cmd){
+  const demo = teacher.demo;
+  if (cmd === "start"){
+    demo.status = "playing"; demo.currentQ = 0;
+    teacher.autoRevealFor = -1;
+    demoScheduleAnswers(); demoRefresh();
+  } else if (cmd === "reveal"){
+    demo.status = "revealed"; demo.deadlineTs = null; demoRefresh();
+  } else if (cmd === "next"){
+    demo.currentQ++;
+    demo.status = "playing";
+    teacher.autoRevealFor = -1;
+    demoScheduleAnswers(); demoRefresh();
+  } else if (cmd === "finish"){
+    demo.status = "finished"; demo.deadlineTs = null; demoRefresh();
+  }
+}
+
+/* ---------------- Học sinh ---------------- */
+let student = null; /* {room, playerId, name, className, avatar, state, pollTimer, myChoice, renderedQ, renderedRevealed} */
+let selectedAvatar = AVATARS[0];
+function renderAvatarPicker(){
+  $("avatarPicker").innerHTML = AVATARS.map(a =>
+    '<button type="button" data-ava="' + a + '" class="' + (a === selectedAvatar ? "selected" : "") +
+    '" aria-label="Chọn con vật ' + a + '">' + a + "</button>").join("");
+  $("avatarPicker").querySelectorAll("[data-ava]").forEach(b => b.onclick = () => {
+    selectedAvatar = b.dataset.ava; renderAvatarPicker();
+  });
+}
+async function joinRoom(){
+  const code = $("joinCode").value.trim();
+  const name = $("joinName").value.trim();
+  const className = $("joinClass").value.trim();
+  if (!/^\d{6}$/.test(code)){ toast("Mã phòng gồm 6 số, em kiểm tra lại nhé.", true); return; }
+  if (!name){ toast("Em nhập họ và tên nhé.", true); return; }
+  if (!className){ toast("Em nhập lớp của mình nhé.", true); return; }
+  $("joinBtn").disabled = true;
+  $("joinStatus").textContent = "Đang vào phòng…";
+  try {
+    const data = await apiPost("join", { room: code, name: name, className: className, avatar: selectedAvatar });
+    student = { room: code, playerId: data.playerId, name: name, className: className,
+                avatar: selectedAvatar, state: null, pollTimer: null, myChoice: null,
+                renderedQ: -1, renderedRevealed: null };
+    localStorage.setItem("tnnd_student", JSON.stringify(
+      { room: code, playerId: data.playerId, name: name, className: className, avatar: selectedAvatar }));
+    showView("student");
+    startStudentTick();
+    pollStudent();
+  } catch (e) {
+    $("joinStatus").textContent = e.message;
+    toast(e.message, true);
+  } finally { $("joinBtn").disabled = false; }
+}
+function resumeStudent(saved){
+  student = { room: saved.room, playerId: saved.playerId, name: saved.name,
+              className: saved.className, avatar: saved.avatar, state: null,
+              pollTimer: null, myChoice: null, renderedQ: -1, renderedRevealed: null };
+  showView("student");
+  startStudentTick();
+  pollStudent();
+}
+let studentTick = null;
+function startStudentTick(){
+  if (studentTick) clearInterval(studentTick);
+  studentTick = setInterval(updateTimers, 500);
+}
+async function pollStudent(){
+  if (!student) return;
+  try {
+    const data = await apiGet("state", { room: student.room, playerId: student.playerId });
+    student.state = data.state;
+    renderStudent();
+  } catch (e) {
+    $("studentWaitMsg").textContent = e.message;
+  }
+  if (student && (!student.state || student.state.status !== "finished"))
+    student.pollTimer = setTimeout(pollStudent, 3000 + Math.random() * 800);
+}
+function renderStudent(){
+  const st = student.state;
+  if (!st) return;
+  $("studentWaitCard").classList.toggle("hidden", st.status !== "lobby");
+  $("studentPlayCard").classList.toggle("hidden", !(st.status === "playing" || st.status === "revealed"));
+  $("studentResultCard").classList.toggle("hidden", st.status !== "finished");
+  if (st.status === "lobby"){
+    $("studentWaitAva").textContent = student.avatar;
+    $("studentWaitMsg").textContent = "Đã vào phòng. Chờ giáo viên bắt đầu nhé!";
+    $("studentWaitSub").textContent = student.name + " · Lớp " + student.className +
+      " · Đang có " + st.playerCount + " bạn trong phòng";
+    return;
+  }
+  if (st.status === "finished"){
+    const board = st.leaderboard || [];
+    const me = board.find(p => p.playerId === student.playerId);
+    const rank = me ? board.indexOf(me) + 1 : null;
+    $("studentFinalAva").textContent = student.avatar;
+    $("studentFinalMsg").textContent = me
+      ? "Em đạt " + String(me.score10).replace(".", ",") + " điểm — hạng " + rank + "/" + board.length
+      : "Đã hoàn thành bài!";
+    $("studentFinalSub").textContent = st.title || "";
+    renderPodium($("studentPodium"), board);
+    renderResultTable($("studentBoard"), board, false);
+    localStorage.removeItem("tnnd_student");
+    return;
+  }
+  const q = st.question;
+  const revealed = st.status === "revealed";
+  /* Chỉ vẽ lại khi đổi câu / đổi trạng thái chốt, để không mất lựa chọn đang bấm */
+  if (student.renderedQ !== st.currentQ){
+    student.renderedQ = st.currentQ;
+    student.myChoice = (st.myAnswer !== undefined ? st.myAnswer : null);
+    student.renderedRevealed = null;
+  }
+  $("studentQBadge").textContent = "Câu " + (st.currentQ + 1) + "/" + st.totalQ +
+    (q.type === "tf" ? " · Đúng/Sai 4 ý" : " · Trắc nghiệm");
+  $("studentAnsweredBadge").textContent = "Đã trả lời " + st.answeredCount + "/" + st.playerCount + " bạn";
+  $("studentProgress").style.width = (st.playerCount ? (st.answeredCount / st.playerCount) * 100 : 0) + "%";
+  if (student.renderedRevealed !== revealed || student.needsRender){
+    student.renderedRevealed = revealed;
+    student.needsRender = false;
+    $("studentQText").innerHTML = renderRichText(q.text);
+    const order = q.type === "mcq" ? shuffledOrder(student.playerId, st.currentQ, 4) : null;
+    $("studentQBody").innerHTML = questionBodyHtml(q, revealed, student.myChoice, false, order);
+    bindStudentAnswerButtons(q);
+    const banner = $("studentResult");
+    if (revealed){
+      const pts = st.myPoints;
+      banner.className = "resultbanner " + (pts >= 1 ? "ok" : pts > 0 ? "ok" : "bad");
+      banner.textContent = pts >= 1 ? "Chính xác! +1 điểm"
+        : pts > 0 ? "Đúng một phần: +" + String(pts).replace(".", ",") + " điểm"
+        : "Chưa đúng. Xem đáp án và giải thích bên dưới nhé!";
+      banner.classList.remove("hidden");
+    } else banner.classList.add("hidden");
+    const ex = $("studentExplain");
+    if (revealed && q.explanation){
+      ex.innerHTML = "<b>Giải thích:</b> " + renderRichText(q.explanation);
+      ex.classList.remove("hidden");
+    } else ex.classList.add("hidden");
+    $("studentHint").textContent = revealed
+      ? "Chờ giáo viên chuyển câu tiếp theo…"
+      : (q.type === "tf" ? "Chọn Đúng hoặc Sai cho từng ý a, b, c, d. Em đổi lựa chọn được cho tới khi giáo viên chốt."
+                         : "Em có thể đổi đáp án cho tới khi giáo viên chốt.");
+  }
+  updateTimers();
+}
+function bindStudentAnswerButtons(q){
+  $("studentQBody").querySelectorAll("[data-opt]").forEach(b => b.onclick = async () => {
+    student.myChoice = +b.dataset.opt;
+    student.needsRender = true;
+    renderStudent();
+    try {
+      await apiPost("answer", { room: student.room, playerId: student.playerId,
+                                qIndex: student.state.currentQ, choice: student.myChoice });
+    } catch (e) { toast(e.message, true); }
+  });
+  $("studentQBody").querySelectorAll("[data-tf]").forEach(b => b.onclick = async () => {
+    if (!Array.isArray(student.myChoice)) student.myChoice = [null, null, null, null];
+    student.myChoice[+b.dataset.tf] = b.dataset.val === "1";
+    student.needsRender = true;
+    renderStudent();
+    if (student.myChoice.every(v => v !== null)){
+      try {
+        await apiPost("answer", { room: student.room, playerId: student.playerId,
+                                  qIndex: student.state.currentQ, choice: student.myChoice });
+      } catch (e) { toast(e.message, true); }
+    }
+  });
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden" && student && student.state &&
+      (student.state.status === "playing" || student.state.status === "revealed")){
+    const url = backendUrl();
+    if (!url) return;
+    /* sendBeacon dạng text/plain để không bị chặn khi rời trang */
+    const body = JSON.stringify({ action: "leave", room: student.room, playerId: student.playerId });
+    if (navigator.sendBeacon) navigator.sendBeacon(url, new Blob([body], { type: "text/plain" }));
+    else fetch(url, { method: "POST", headers: { "Content-Type": "text/plain" }, body: body, keepalive: true }).catch(() => {});
+  }
+});
+
+/* ---------------- Điều hướng, phím, toàn màn hình ---------------- */
+document.addEventListener("keydown", e => {
+  if (e.key === "f" || e.key === "F"){
+    const tag = (document.activeElement || {}).tagName;
+    if (tag !== "INPUT" && tag !== "TEXTAREA") toggleFullscreen();
+    return;
+  }
+  if (["ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft"].indexOf(e.key) < 0) return;
+  const tag = (document.activeElement || {}).tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+  const focusables = Array.from(document.querySelectorAll(
+    "section:not(.hidden) button:not(:disabled), section:not(.hidden) input, section:not(.hidden) textarea"))
+    .filter(el => el.offsetParent !== null);
+  if (!focusables.length) return;
+  e.preventDefault();
+  const idx = focusables.indexOf(document.activeElement);
+  const step = (e.key === "ArrowDown" || e.key === "ArrowRight") ? 1 : -1;
+  const next = focusables[(idx + step + focusables.length) % focusables.length];
+  next.focus();
+});
+function toggleFullscreen(){
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen().catch(() => toast("Trình duyệt không cho phép toàn màn hình.", true));
+}
+function refreshHomeNotes(){
+  try {
+    const t = JSON.parse(localStorage.getItem("tnnd_teacher_room") || "null");
+    if (t && t.code){
+      $("resumeTeacherBtn").classList.remove("hidden");
+      $("resumeTeacherNote").textContent = "Phòng " + t.code + " đang mở dở trên máy này.";
+    } else {
+      $("resumeTeacherBtn").classList.add("hidden");
+      $("resumeTeacherNote").textContent = "";
+    }
+  } catch (e) { /* bỏ qua */ }
+  try {
+    const s = JSON.parse(localStorage.getItem("tnnd_student") || "null");
+    if (s && s.room){
+      $("resumeStudentBtn").classList.remove("hidden");
+      $("resumeStudentNote").textContent = s.name + " đang trong phòng " + s.room + ".";
+    } else {
+      $("resumeStudentBtn").classList.add("hidden");
+      $("resumeStudentNote").textContent = "";
+    }
+  } catch (e) { /* bỏ qua */ }
+  $("backendUrlInput").value = backendUrl();
+  $("backendStatus").textContent = backendUrl()
+    ? "Đã cài đặt máy chủ. Bấm “Kiểm tra kết nối” để thử."
+    : "Chưa cài đặt máy chủ — hiện chỉ dùng được chế độ dùng thử trên 1 máy.";
+}
+function init(){
+  renderAvatarPicker();
+  refreshHomeNotes();
+  const params = new URLSearchParams(location.search);
+  const roomParam = params.get("room");
+  if (roomParam && /^\d{6}$/.test(roomParam)){
+    $("joinCode").value = roomParam;
+    showView("join");
+  } else showView("home");
+
+  $("homeBtn").onclick = () => { stopTeacherPolling(); teacher = null; refreshHomeNotes(); showView("home"); };
+  $("fsBtn").onclick = toggleFullscreen;
+  $("goTeacherBtn").onclick = () => { renderSetup(); showView("setup"); };
+  $("goStudentBtn").onclick = () => showView("join");
+  $("goDemoBtn").onclick = () => {
+    const err = validateQuiz();
+    if (err){ renderSetup(); showView("setup"); toast(err, true); return; }
+    enterTeacherRoom("demo", "000000", "");
+  };
+  $("resumeTeacherBtn").onclick = () => {
+    try {
+      const t = JSON.parse(localStorage.getItem("tnnd_teacher_room") || "null");
+      if (t){ quiz = t.quiz; enterTeacherRoom("real", t.code, t.key); }
+    } catch (e) { toast("Không đọc được phòng đang mở dở.", true); }
+  };
+  $("resumeStudentBtn").onclick = () => {
+    try {
+      const s = JSON.parse(localStorage.getItem("tnnd_student") || "null");
+      if (s) resumeStudent(s);
+    } catch (e) { toast("Không đọc được bài đang làm dở.", true); }
+  };
+  $("saveBackendBtn").onclick = () => {
+    const v = $("backendUrlInput").value.trim();
+    if (v && !/\/exec$/.test(v)){ toast("Địa chỉ máy chủ phải kết thúc bằng /exec. Cô kiểm tra lại nhé.", true); return; }
+    localStorage.setItem("tnnd_backend", v);
+    refreshHomeNotes();
+    toast(v ? "Đã lưu địa chỉ máy chủ." : "Đã xoá địa chỉ máy chủ.");
+  };
+  $("pingBackendBtn").onclick = async () => {
+    $("backendStatus").textContent = "Đang kiểm tra…";
+    try {
+      const data = await apiGet("ping", {});
+      $("backendStatus").textContent = "Kết nối tốt. Máy chủ sẵn sàng mở phòng.";
+      toast("Kết nối máy chủ tốt.");
+    } catch (e) {
+      $("backendStatus").textContent = "Chưa kết nối được: " + e.message;
+      toast("Chưa kết nối được máy chủ.", true);
+    }
+  };
+  $("quizTitle").addEventListener("input", syncQuizFromInputs);
+  $("quizTime").addEventListener("input", syncQuizFromInputs);
+  $("saveQuizBtn").onclick = () => {
+    const err = validateQuiz();
+    if (err){ toast(err, true); return; }
+    const list = library();
+    const idx = list.findIndex(q => q.title === quiz.title);
+    const copy = JSON.parse(JSON.stringify(quiz));
+    if (idx >= 0) list[idx] = copy; else list.push(copy);
+    setLibrary(list); renderLibrary();
+    toast(idx >= 0 ? "Đã cập nhật bài trong thư viện." : "Đã lưu bài vào thư viện.");
+  };
+  $("newQuizBtn").onclick = () => {
+    quiz = { title: "", timePerQuestion: 0, questions: [] };
+    saveDraft(); renderSetup();
+  };
+  $("sampleQuizBtn").onclick = () => {
+    quiz = JSON.parse(JSON.stringify(SAMPLE_QUIZ));
+    saveDraft(); renderSetup();
+    toast("Đã nạp 5 câu hỏi mẫu để thử hệ thống.");
+  };
+  $("addMcqBtn").onclick = () => {
+    quiz.questions.push({ type: "mcq", text: "", options: ["", "", "", ""], correct: 0, explanation: "" });
+    saveDraft(); renderEditor();
+  };
+  $("addTfBtn").onclick = () => {
+    quiz.questions.push({ type: "tf", text: "", statements: ["", "", "", ""],
+                          answers: [true, false, true, false], explanation: "" });
+    saveDraft(); renderEditor();
+  };
+  $("importFile").addEventListener("change", async e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try { await handleImportFile(file); }
+    catch (err) { $("importStatus").textContent = err.message; toast(err.message, true); }
+    e.target.value = "";
+  });
+  $("importPasteBtn").onclick = () => {
+    const text = $("importPaste").value.trim();
+    if (!text){ toast("Cô dán nội dung CSV/TSV/JSON vào ô trước đã ạ.", true); return; }
+    try {
+      if (text.charAt(0) === "{" || text.charAt(0) === "["){
+        const r = parseJsonImport(text);
+        applyImported(r.title, r.questions, "nội dung JSON đã dán");
+      } else {
+        applyImported("", rowsToQuestions(parseDelimited(text)), "nội dung đã dán");
+      }
+    } catch (err) { $("importStatus").textContent = err.message; toast(err.message, true); }
+  };
+  $("exportJsonBtn").onclick = () => {
+    syncQuizFromInputs();
+    downloadFile("bai-trac-nghiem.json", JSON.stringify(quiz, null, 2), "application/json;charset=utf-8");
+  };
+  $("downloadTemplateBtn").onclick = () => {
+    downloadFile("mau-cau-hoi.csv",
+      "\uFEFFLoai,CauHoi,A,B,C,D,DapAn,GiaiThich\r\n" +
+      "TN,Thiết bị nào lưu trữ dữ liệu lâu dài?,RAM,Ổ cứng,CPU,Màn hình,B,Ổ cứng lưu dữ liệu khi tắt máy.\r\n" +
+      "DS,Xét các phát biểu về mạng máy tính:,IPv4 gồm 4 số thập phân,Wi-Fi là mạng có dây,Trình duyệt dùng HTTP/HTTPS,Hai máy cùng LAN có thể trùng IP,DSDS,Wi-Fi là mạng không dây; IP trong LAN phải khác nhau.\r\n",
+      "text/csv;charset=utf-8");
+  };
+  $("openRoomBtn").onclick = async () => {
+    const err = validateQuiz();
+    if (err){ toast(err, true); return; }
+    if (!backendUrl()){
+      $("openRoomStatus").textContent =
+        "Chưa có địa chỉ máy chủ nên chưa mở phòng cho lớp được. Cô triển khai Code.gs theo HUONG-DAN.txt rồi dán địa chỉ /exec ở trang chủ. Trong lúc chờ, bấm “Chạy thử bài này trên 1 máy”.";
+      toast("Chưa cài đặt máy chủ — xem hướng dẫn bên dưới nút mở phòng.", true);
+      return;
+    }
+    $("openRoomBtn").disabled = true;
+    $("openRoomStatus").textContent = "Đang mở phòng…";
+    try {
+      const data = await apiPost("createRoom", {
+        title: quiz.title, questions: quiz.questions, timePerQuestion: quiz.timePerQuestion
+      });
+      enterTeacherRoom("real", data.roomCode, data.teacherKey);
+      toast("Đã mở phòng " + data.roomCode + ".");
+    } catch (e) {
+      $("openRoomStatus").textContent = e.message;
+      toast(e.message, true);
+    } finally { $("openRoomBtn").disabled = false; }
+  };
+  $("openDemoBtn").onclick = () => {
+    const err = validateQuiz();
+    if (err){ toast(err, true); return; }
+    enterTeacherRoom("demo", "000000", "");
+  };
+  $("copyLinkBtn").onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(joinUrlFor(teacher.code));
+      toast("Đã sao chép liên kết vào phòng.");
+    } catch (e) { toast("Không sao chép tự động được. Cô bôi đen liên kết trên màn hình để sao chép.", true); }
+  };
+  $("startBtn").onclick = () => teacherControl("start");
+  $("revealBtn").onclick = () => teacherControl("reveal");
+  $("nextBtn").onclick = () => teacherControl("next");
+  $("finishBtn").onclick = () => teacherControl("finish");
+  $("finishEarlyBtn").onclick = () => {
+    if (confirm("Kết thúc bài ngay bây giờ? Học sinh chưa trả lời sẽ tính 0 điểm câu còn lại."))
+      teacherControl("finish");
+  };
+  $("closeRoomBtn").onclick = () => {
+    if (confirm("Đóng phòng và quay về soạn bài?")){
+      stopTeacherPolling(); teacher = null;
+      localStorage.removeItem("tnnd_teacher_room");
+      renderSetup(); showView("setup");
+    }
+  };
+  $("backSetupBtn").onclick = () => {
+    stopTeacherPolling(); teacher = null;
+    renderSetup(); showView("setup");
+  };
+  $("exportCsvBtn").onclick = () => {
+    if (!teacher || !teacher.state) return;
+    computeScores(teacher.quiz, teacher.state.players);
+    const csv = buildReportCsv(teacher.quiz, teacher.state.players);
+    const safe = (teacher.quiz.title || "bao-cao").replace(/[\\/:*?"<>|]/g, "-").slice(0, 60);
+    downloadFile("Bao-cao-" + safe + ".csv", csv, "text/csv;charset=utf-8");
+    toast("Đã xuất báo cáo CSV.");
+  };
+  $("joinBtn").onclick = joinRoom;
+  $("joinCode").addEventListener("keydown", e => { if (e.key === "Enter") $("joinName").focus(); });
+}
+document.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>

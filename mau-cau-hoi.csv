@@ -1,0 +1,7 @@
+﻿Loai,CauHoi,A,B,C,D,DapAn,GiaiThich
+TN,Thiết bị nào lưu trữ dữ liệu lâu dài kể cả khi tắt máy?,RAM,Ổ cứng (HDD/SSD),CPU,Màn hình,B,Ổ cứng lưu dữ liệu lâu dài; RAM mất dữ liệu khi tắt máy.
+TN,"Đoạn mã HTML sau hiển thị nội dung gì?
+```
+<p>Xin chào <b>các em</b>!</p>
+```","Xin chào các em! (chữ các em in đậm)","<p>Xin chào <b>các em</b>!</p>",Xin chào các em! (toàn bộ in đậm),Không hiển thị gì vì mã sai,A,Thẻ p tạo đoạn văn; thẻ b làm in đậm phần chữ bên trong.
+DS,Xét các phát biểu về mạng máy tính:,Địa chỉ IPv4 gồm 4 số thập phân cách nhau bởi dấu chấm.,Wi-Fi là mạng có dây dùng cáp xoắn đôi.,Trình duyệt web dùng giao thức HTTP/HTTPS để tải trang web.,Địa chỉ IP của hai máy trong cùng mạng LAN có thể trùng nhau.,DSDS,Wi-Fi là mạng không dây; các máy trong cùng mạng LAN phải có IP khác nhau.
