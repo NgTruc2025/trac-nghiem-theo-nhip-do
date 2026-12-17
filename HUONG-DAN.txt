@@ -135,6 +135,14 @@ tính bảng và tivi, nút bấm lớn dễ chạm.
 
 6. TRIỂN KHAI (làm một lần, khoảng 10 phút)
 ------------------------------------------
+ĐÃ TRIỂN KHAI SẴN NGÀY 17/12/2026 — cô không cần làm lại mục này:
+- Trang học sinh: https://ngtruc2025.github.io/trac-nghiem-theo-nhip-do/
+- Máy chủ Apps Script đã gắn sẵn vào trang (CONFIG.BACKEND_URL).
+- Máy chủ chạy bằng mã cầu nối đọc tệp Code-Trac-nghiem-theo-nhip-do-gs.txt
+  trên Drive của cô: KHÔNG xóa, đổi tên hay di chuyển tệp này, hệ sẽ
+  ngừng chạy. Khi cần sửa máy chủ, trợ lí cập nhật nội dung tệp đó.
+Phần dưới đây chỉ để tham khảo khi triển khai lại từ đầu.
+
 Bước A — Đưa trang web lên GitHub Pages:
 1. Vào github.com, tạo kho (repository) mới tên: trac-nghiem-theo-nhip-do
    Chọn Public, tích "Add a README file", bấm Create repository.
