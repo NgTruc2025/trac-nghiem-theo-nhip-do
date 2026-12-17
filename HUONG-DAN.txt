@@ -90,6 +90,10 @@ Mã ngắn trong câu có thể bọc bằng một dấu huyền ngược: thẻ
    liệu" trong Drive của cô (trang KetQua: điểm từng em; trang TraLoi:
    chi tiết từng câu; trang HocSinh: danh sách vào phòng).
 
+Nút "Kết thúc sớm" và "Đóng phòng" cần bấm 2 lần: lần đầu nút chuyển
+sang màu đỏ "Bấm lại để...", bấm lần nữa trong 4 giây mới thực hiện;
+bấm chỗ khác là huỷ, tránh bấm nhầm trên tivi/màn hình cảm ứng.
+
 Nếu lỡ tải lại trang giáo viên giữa chừng: mở trang chủ, bấm "Vào lại
 phòng đang mở" để tiếp tục điều khiển. Học sinh lỡ tải lại trang cũng
 bấm "Tiếp tục bài đang làm" ở trang chủ máy của em đó.
@@ -125,10 +129,11 @@ tính bảng và tivi, nút bấm lớn dễ chạm.
   tính hiện tại của cô.
 - Dữ liệu học sinh (tên, lớp, điểm) lưu trong bảng tính Google của cô
   và bộ nhớ đệm Apps Script tối đa 6 giờ cho trạng thái phòng. Không
-  gửi sang bên thứ ba nào khác. Trang web tải 2 thư viện phụ từ CDN
-  (tạo mã QR, đọc Excel): nếu mạng trường chặn CDN thì mã QR và nhập
-  Excel không dùng được, nhưng nhập mã phòng, nhập CSV/dán nội dung và
-  toàn bộ phần làm bài vẫn hoạt động bình thường.
+  gửi sang bên thứ ba nào khác. Mã QR được tạo ngay trong trang (không
+  cần tải thư viện ngoài). Chỉ riêng nhập tệp Excel .xlsx là tải thư
+  viện phụ từ CDN: nếu mạng trường chặn CDN thì nhập Excel không dùng
+  được, nhưng mã QR, nhập mã phòng, nhập CSV/dán nội dung và toàn bộ
+  phần làm bài vẫn hoạt động bình thường.
 - Bài trong thư viện lưu trên trình duyệt của máy giáo viên; xoá dữ
   liệu trình duyệt sẽ mất. Cô xuất JSON sao lưu các bài quan trọng.
 
@@ -141,6 +146,9 @@ tính bảng và tivi, nút bấm lớn dễ chạm.
 - Máy chủ chạy bằng mã cầu nối đọc tệp Code-Trac-nghiem-theo-nhip-do-gs.txt
   trên Drive của cô: KHÔNG xóa, đổi tên hay di chuyển tệp này, hệ sẽ
   ngừng chạy. Khi cần sửa máy chủ, trợ lí cập nhật nội dung tệp đó.
+  Mã cầu nối có thêm hàm _scopes_() liệt kê SpreadsheetApp/CacheService/
+  LockService/PropertiesService/Utilities/ContentService/DriveApp để
+  Google cấp đủ quyền — không xóa hàm này.
 Phần dưới đây chỉ để tham khảo khi triển khai lại từ đầu.
 
 Bước A — Đưa trang web lên GitHub Pages:

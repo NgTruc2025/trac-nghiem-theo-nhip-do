@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Trắc nghiệm theo nhịp độ</title>
-<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
 :root{
@@ -43,6 +42,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .btn-teal{background:var(--teal);color:#fff}
 .btn-orange{background:var(--orange);color:#fff}
 .btn-danger{background:#fff;border-color:#fca5a5;color:var(--bad)}
+.btn-armed{background:var(--bad)!important;border-color:var(--bad)!important;color:#fff!important}
 .btn-ghost{background:#fff;border-color:var(--border)}
 .btn-big{min-height:64px;font-size:20px;padding:14px 28px;border-radius:16px}
 .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
@@ -63,7 +63,7 @@ label.f{display:block;font-weight:700;margin:12px 0 6px}
 .roomcode{font-size:clamp(44px,9vw,84px);font-weight:900;letter-spacing:8px;color:var(--blue);line-height:1.05;text-align:center}
 .joinlink{text-align:center;font-size:clamp(15px,2.6vw,21px);font-weight:700;overflow-wrap:anywhere}
 #qrBox{display:flex;justify-content:center;margin:10px 0}
-#qrBox canvas,#qrBox img{width:min(280px,70vw);height:auto;border:10px solid #fff;border-radius:12px;box-shadow:var(--shadow)}
+#qrBox canvas,#qrBox img{width:min(280px,70vw);height:auto;border:10px solid #fff;border-radius:12px;box-shadow:var(--shadow);image-rendering:pixelated}
 .players{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px}
 .player{border:2px solid var(--border);border-radius:14px;padding:12px;text-align:center;background:#fbfdff;min-height:112px}
 .player .ava{font-size:40px;line-height:1.1}
@@ -683,7 +683,12 @@ async function apiGet(action, params){
   const url = backendUrl();
   if (!url) throw new Error("Chưa cài đặt địa chỉ máy chủ.");
   const qs = new URLSearchParams(Object.assign({ action: action }, params || {}));
-  const res = await fetch(url + "?" + qs.toString());
+  const ctrl = ("AbortController" in window) ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
+  let res;
+  try {
+    res = await fetch(url + "?" + qs.toString(), ctrl ? { signal: ctrl.signal } : undefined);
+  } finally { if (timer) clearTimeout(timer); }
   const data = await res.json();
   if (!data.ok) throw new Error(data.error || "Máy chủ báo lỗi không rõ nguyên nhân.");
   return data;
@@ -922,19 +927,257 @@ function enterTeacherRoom(mode, code, key){
   else pollTeacher();
   startTeacherTick();
 }
+/* ---- Bộ tạo mã QR tích hợp sẵn (không cần CDN) ----
+   Chế độ byte (UTF-8), mức sửa lỗi M, phiên bản 1-10
+   (tối đa 213 byte — đủ cho liên kết vào phòng).
+   Trả về ma trận true/false hoặc null nếu nội dung quá dài. */
+const QR_TABLE_M = [null,
+  { ec: 10, groups: [[1, 16]] },
+  { ec: 16, groups: [[1, 28]] },
+  { ec: 26, groups: [[1, 44]] },
+  { ec: 18, groups: [[2, 32]] },
+  { ec: 24, groups: [[2, 43]] },
+  { ec: 16, groups: [[4, 27]] },
+  { ec: 18, groups: [[4, 31]] },
+  { ec: 22, groups: [[2, 38], [2, 39]] },
+  { ec: 22, groups: [[3, 36], [2, 37]] },
+  { ec: 26, groups: [[4, 43], [1, 44]] }
+];
+const QR_ALIGN = [null, [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34],
+  [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50]];
+const QR_REMAINDER = [0, 0, 7, 7, 7, 7, 7, 0, 0, 0, 0];
+const QR_GF_EXP = new Array(512), QR_GF_LOG = new Array(256);
+(function () {
+  let x = 1;
+  for (let i = 0; i < 255; i++) {
+    QR_GF_EXP[i] = x; QR_GF_LOG[x] = i;
+    x <<= 1; if (x & 0x100) x ^= 0x11d;
+  }
+  for (let i = 255; i < 512; i++) QR_GF_EXP[i] = QR_GF_EXP[i - 255];
+})();
+function qrGfMul(a, b) { return (a && b) ? QR_GF_EXP[QR_GF_LOG[a] + QR_GF_LOG[b]] : 0; }
+function qrRsDivisor(deg) {
+  const result = new Array(deg).fill(0);
+  result[deg - 1] = 1;
+  let root = 1;
+  for (let i = 0; i < deg; i++) {
+    for (let j = 0; j < result.length; j++) {
+      result[j] = qrGfMul(result[j], root);
+      if (j + 1 < result.length) result[j] ^= result[j + 1];
+    }
+    root = qrGfMul(root, 0x02);
+  }
+  return result;
+}
+function qrRsRemainder(data, divisor) {
+  const result = new Array(divisor.length).fill(0);
+  data.forEach(b => {
+    const factor = b ^ result.shift();
+    result.push(0);
+    divisor.forEach((coef, i) => { result[i] ^= qrGfMul(coef, factor); });
+  });
+  return result;
+}
+function qrDataCodewords(bytes, version) {
+  const table = QR_TABLE_M[version];
+  const dataCwTotal = table.groups.reduce((s, g) => s + g[0] * g[1], 0);
+  const bits = [];
+  const push = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+  push(0x4, 4);                              /* chế độ byte */
+  push(bytes.length, version < 10 ? 8 : 16); /* độ dài */
+  bytes.forEach(b => push(b, 8));
+  const capacity = dataCwTotal * 8;
+  push(0, Math.min(4, capacity - bits.length)); /* kết thúc */
+  while (bits.length % 8) bits.push(0);
+  const data = [];
+  for (let i = 0; i < bits.length; i += 8) {
+    let v = 0; for (let j = 0; j < 8; j++) v = (v << 1) | bits[i + j];
+    data.push(v);
+  }
+  for (let pad = 0xec; data.length < dataCwTotal; pad ^= 0xec ^ 0x11) data.push(pad);
+  return data;
+}
+function qrInterleavedCodewords(bytes, version) {
+  const table = QR_TABLE_M[version];
+  const data = qrDataCodewords(bytes, version);
+  const divisor = qrRsDivisor(table.ec);
+  const blocks = [];
+  let k = 0;
+  table.groups.forEach(g => {
+    for (let i = 0; i < g[0]; i++) {
+      const block = data.slice(k, k + g[1]); k += g[1];
+      blocks.push({ data: block, ec: qrRsRemainder(block, divisor) });
+    }
+  });
+  const result = [];
+  const maxData = Math.max.apply(null, blocks.map(b => b.data.length));
+  for (let i = 0; i < maxData; i++)
+    blocks.forEach(b => { if (i < b.data.length) result.push(b.data[i]); });
+  for (let i = 0; i < table.ec; i++)
+    blocks.forEach(b => result.push(b.ec[i]));
+  return result;
+}
+function qrMatrixForText(text) {
+  const bytes = Array.from(new TextEncoder().encode(text));
+  let version = 0;
+  for (let v = 1; v <= 10; v++) {
+    const dataCwTotal = QR_TABLE_M[v].groups.reduce((s, g) => s + g[0] * g[1], 0);
+    if (4 + (v < 10 ? 8 : 16) + bytes.length * 8 <= dataCwTotal * 8) { version = v; break; }
+  }
+  if (!version) return null;
+  const size = version * 4 + 17;
+  const codewords = qrInterleavedCodewords(bytes, version);
+  const dataBits = [];
+  codewords.forEach(cw => { for (let i = 7; i >= 0; i--) dataBits.push((cw >>> i) & 1); });
+  for (let i = 0; i < QR_REMAINDER[version]; i++) dataBits.push(0);
+
+  /* Ma trận chức năng (ô cố định) dùng chung cho mọi mặt nạ */
+  const base = Array.from({ length: size }, () => new Array(size).fill(null));
+  const setF = (x, y, v) => { if (x >= 0 && x < size && y >= 0 && y < size) base[y][x] = !!v; };
+  for (let i = 0; i < size; i++) { setF(6, i, i % 2 === 0); setF(i, 6, i % 2 === 0); }
+  const finder = (cx, cy) => {
+    for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+      const d = Math.max(Math.abs(dx), Math.abs(dy));
+      setF(cx + dx, cy + dy, d !== 2 && d !== 4);
+    }
+  };
+  finder(3, 3); finder(size - 4, 3); finder(3, size - 4);
+  const aligns = QR_ALIGN[version];
+  aligns.forEach((cy, yi) => aligns.forEach((cx, xi) => {
+    const corner = (xi === 0 && yi === 0) || (xi === 0 && yi === aligns.length - 1) ||
+                   (xi === aligns.length - 1 && yi === 0);
+    if (corner) return;
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++)
+      setF(cx + dx, cy + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+  }));
+  /* Dành chỗ thông tin định dạng (điền sau khi chọn mặt nạ) */
+  for (let i = 0; i <= 5; i++) setF(8, i, false);
+  setF(8, 7, false); setF(8, 8, false); setF(7, 8, false);
+  for (let i = 9; i <= 14; i++) setF(14 - i, 8, false);
+  for (let i = 0; i <= 7; i++) setF(size - 1 - i, 8, false);
+  for (let i = 8; i <= 14; i++) setF(8, size - 15 + i, false);
+  setF(8, size - 8, true); /* ô tối cố định */
+  if (version >= 7) {
+    let rem = version;
+    for (let i = 0; i < 12; i++) rem = (rem << 1) ^ (((rem >>> 11) & 1) * 0x1f25);
+    const bits = (version << 12) | rem;
+    for (let i = 0; i < 18; i++) {
+      const bit = ((bits >>> i) & 1) === 1;
+      setF(size - 11 + (i % 3), Math.floor(i / 3), bit);
+      setF(Math.floor(i / 3), size - 11 + (i % 3), bit);
+    }
+  }
+
+  const maskFn = [
+    (x, y) => (x + y) % 2 === 0,
+    (x, y) => y % 2 === 0,
+    (x, y) => x % 3 === 0,
+    (x, y) => (x + y) % 3 === 0,
+    (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0,
+    (x, y) => (x * y) % 2 + (x * y) % 3 === 0,
+    (x, y) => ((x * y) % 2 + (x * y) % 3) % 2 === 0,
+    (x, y) => ((x + y) % 2 + (x * y) % 3) % 2 === 0
+  ];
+  function buildWithMask(mask) {
+    const m = base.map(row => row.slice());
+    let idx = 0;
+    for (let right = size - 1; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      for (let vert = 0; vert < size; vert++) {
+        for (let j = 0; j < 2; j++) {
+          const x = right - j;
+          const upward = ((right + 1) & 2) === 0;
+          const y = upward ? size - 1 - vert : vert;
+          if (m[y][x] === null) {
+            let bit = idx < dataBits.length ? dataBits[idx++] === 1 : false;
+            if (maskFn[mask](x, y)) bit = !bit;
+            m[y][x] = bit;
+          }
+        }
+      }
+    }
+    /* Thông tin định dạng: mức M = 00, kèm số mặt nạ */
+    const fmtData = mask; /* (00 << 3) | mask */
+    let rem = fmtData;
+    for (let i = 0; i < 10; i++) rem = (rem << 1) ^ (((rem >>> 9) & 1) * 0x537);
+    const fmtBits = ((fmtData << 10) | rem) ^ 0x5412;
+    const getBit = i => ((fmtBits >>> i) & 1) === 1;
+    for (let i = 0; i <= 5; i++) m[i][8] = getBit(i);
+    m[7][8] = getBit(6); m[8][8] = getBit(7); m[8][7] = getBit(8);
+    for (let i = 9; i <= 14; i++) m[8][14 - i] = getBit(i);
+    for (let i = 0; i <= 7; i++) m[8][size - 1 - i] = getBit(i);
+    for (let i = 8; i <= 14; i++) m[size - 15 + i][8] = getBit(i);
+    m[size - 8][8] = true;
+    return m;
+  }
+  function penalty(m) {
+    let score = 0;
+    const lines = [];
+    for (let y = 0; y < size; y++) lines.push(m[y]);
+    for (let x = 0; x < size; x++) lines.push(m.map(row => row[x]));
+    lines.forEach(line => {
+      let runColor = line[0], runLen = 1;
+      for (let i = 1; i <= size; i++) {
+        if (i < size && line[i] === runColor) runLen++;
+        else {
+          if (runLen >= 5) score += 3 + (runLen - 5);
+          if (i < size) { runColor = line[i]; runLen = 1; }
+        }
+      }
+    });
+    for (let y = 0; y < size - 1; y++) for (let x = 0; x < size - 1; x++)
+      if (m[y][x] === m[y][x + 1] && m[y][x] === m[y + 1][x] && m[y][x] === m[y + 1][x + 1])
+        score += 3;
+    lines.forEach(line => {
+      for (let i = 0; i + 7 <= size; i++) {
+        const p = line.slice(i, i + 7);
+        if (p[0] && !p[1] && p[2] && p[3] && p[4] && !p[5] && p[6]) {
+          const before = i >= 4 && !line[i - 1] && !line[i - 2] && !line[i - 3] && !line[i - 4];
+          const after = i + 11 <= size && !line[i + 7] && !line[i + 8] && !line[i + 9] && !line[i + 10];
+          if (before || after) score += 40;
+        }
+      }
+    });
+    let dark = 0;
+    m.forEach(row => row.forEach(v => { if (v) dark++; }));
+    const percent = dark * 100 / (size * size);
+    score += Math.floor(Math.abs(percent - 50) / 5) * 10;
+    return score;
+  }
+  let best = null, bestScore = Infinity;
+  for (let mask = 0; mask < 8; mask++) {
+    const m = buildWithMask(mask);
+    const s = penalty(m);
+    if (s < bestScore) { bestScore = s; best = m; }
+  }
+  return best;
+}
+function drawQrToCanvas(canvas, text) {
+  const matrix = qrMatrixForText(text);
+  if (!matrix) return false;
+  const size = matrix.length, margin = 4;
+  const scale = Math.max(4, Math.floor(320 / (size + margin * 2)));
+  canvas.width = (size + margin * 2) * scale;
+  canvas.height = (size + margin * 2) * scale;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "#000000";
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++)
+    if (matrix[y][x]) ctx.fillRect((x + margin) * scale, (y + margin) * scale, scale, scale);
+  return true;
+}
 function renderQr(link){
   const box = $("qrBox");
   box.innerHTML = "";
   if (teacher && teacher.mode === "demo") return;
-  if (typeof QRCode === "undefined" || !QRCode.toCanvas){
-    box.innerHTML = '<p class="muted">Mã QR chưa tải được (mạng chặn CDN). Học sinh nhập mã phòng hoặc mở liên kết bên dưới.</p>';
-    return;
-  }
   const canvas = document.createElement("canvas");
-  box.appendChild(canvas);
-  QRCode.toCanvas(canvas, link, { width: 280, margin: 1 }, err => {
-    if (err) box.innerHTML = '<p class="muted">Không tạo được mã QR. Học sinh nhập mã phòng hoặc mở liên kết bên dưới.</p>';
-  });
+  canvas.setAttribute("role", "img");
+  canvas.setAttribute("aria-label", "Mã QR vào phòng: " + link);
+  let ok = false;
+  try { ok = drawQrToCanvas(canvas, link); } catch (e) { ok = false; }
+  if (ok) box.appendChild(canvas);
+  else box.innerHTML = '<p class="muted">Không tạo được mã QR. Học sinh nhập mã phòng hoặc mở liên kết bên dưới.</p>';
 }
 function stopTeacherPolling(){
   if (teacher && teacher.pollTimer) clearTimeout(teacher.pollTimer);
@@ -943,14 +1186,15 @@ function stopTeacherPolling(){
   teacherTick = null;
 }
 async function pollTeacher(){
-  if (!teacher || teacher.mode !== "real") return;
+  if (!teacher || teacher.mode !== "real" || teacher.polling) return;
+  teacher.polling = true;
   try {
     const data = await apiGet("teacherState", { room: teacher.code, key: teacher.key });
     teacher.state = data.state;
     renderTeacher();
   } catch (e) {
     toast(e.message, true);
-  }
+  } finally { if (teacher) teacher.polling = false; }
   if (teacher && teacher.mode === "real" && (!teacher.state || teacher.state.status !== "finished"))
     teacher.pollTimer = setTimeout(pollTeacher, 2000);
 }
@@ -1273,16 +1517,27 @@ function startStudentTick(){
   studentTick = setInterval(updateTimers, 500);
 }
 async function pollStudent(){
-  if (!student) return;
+  const me = student;
+  if (!me || me.polling) return;
+  me.polling = true;
+  let delay = 2000 + Math.random() * 500;
   try {
-    const data = await apiGet("state", { room: student.room, playerId: student.playerId });
-    student.state = data.state;
+    const data = await apiGet("state", { room: me.room, playerId: me.playerId });
+    if (student !== me) return;
+    me.pollFails = 0;
+    me.state = data.state;
     renderStudent();
   } catch (e) {
+    if (student !== me) return;
+    me.pollFails = (me.pollFails || 0) + 1;
+    /* Mạng yếu: giãn dần 2s -> 4s -> 8s (tối đa 10s) để không dồn yêu cầu */
+    delay = Math.min(10000, 2000 * Math.pow(2, me.pollFails - 1)) + Math.random() * 500;
     $("studentWaitMsg").textContent = e.message;
+  } finally { me.polling = false; }
+  if (student === me && (!me.state || me.state.status !== "finished")){
+    clearTimeout(me.pollTimer);
+    me.pollTimer = setTimeout(pollStudent, delay);
   }
-  if (student && (!student.state || student.state.status !== "finished"))
-    student.pollTimer = setTimeout(pollStudent, 3000 + Math.random() * 800);
 }
 function renderStudent(){
   const st = student.state;
@@ -1578,20 +1833,49 @@ function init(){
       toast("Đã sao chép liên kết vào phòng.");
     } catch (e) { toast("Không sao chép tự động được. Cô bôi đen liên kết trên màn hình để sao chép.", true); }
   };
+/* Xác nhận 2 lần bấm (không dùng hộp thoại confirm — khó dùng trên tivi/cảm ứng):
+   lần 1 nút đổi thành trạng thái chờ xác nhận trong 4 giây, lần 2 mới thực hiện;
+   bấm chỗ khác hoặc hết 4 giây thì nút trở lại bình thường. */
+function disarmConfirm(btn){
+  if (!btn || btn.dataset.armed !== "1") return;
+  btn.dataset.armed = "";
+  btn.classList.remove("btn-armed");
+  if (btn.dataset.origText) btn.textContent = btn.dataset.origText;
+  if (btn._armTimer) clearTimeout(btn._armTimer);
+  btn._armTimer = null;
+}
+function armConfirm(btn, armedText, hint, action){
+  if (btn.dataset.armed === "1"){ disarmConfirm(btn); action(); return; }
+  document.querySelectorAll("[data-armed='1']").forEach(disarmConfirm);
+  btn.dataset.armed = "1";
+  btn.dataset.origText = btn.textContent;
+  btn.textContent = armedText;
+  btn.classList.add("btn-armed");
+  if (hint) toast(hint);
+  btn._armTimer = setTimeout(() => disarmConfirm(btn), 4000);
+}
+document.addEventListener("click", e => {
+  document.querySelectorAll("[data-armed='1']").forEach(btn => {
+    if (!btn.contains(e.target)) disarmConfirm(btn);
+  });
+}, true);
   $("startBtn").onclick = () => teacherControl("start");
   $("revealBtn").onclick = () => teacherControl("reveal");
   $("nextBtn").onclick = () => teacherControl("next");
   $("finishBtn").onclick = () => teacherControl("finish");
   $("finishEarlyBtn").onclick = () => {
-    if (confirm("Kết thúc bài ngay bây giờ? Học sinh chưa trả lời sẽ tính 0 điểm câu còn lại."))
-      teacherControl("finish");
+    armConfirm($("finishEarlyBtn"), "Bấm lại để kết thúc ngay",
+      "Bấm lại nút để kết thúc bài. Học sinh chưa trả lời sẽ tính 0 điểm câu còn lại.",
+      () => teacherControl("finish"));
   };
   $("closeRoomBtn").onclick = () => {
-    if (confirm("Đóng phòng và quay về soạn bài?")){
-      stopTeacherPolling(); teacher = null;
-      localStorage.removeItem("tnnd_teacher_room");
-      renderSetup(); showView("setup");
-    }
+    armConfirm($("closeRoomBtn"), "Bấm lại để đóng phòng",
+      "Bấm lại nút để đóng phòng và quay về soạn bài.",
+      () => {
+        stopTeacherPolling(); teacher = null;
+        localStorage.removeItem("tnnd_teacher_room");
+        renderSetup(); showView("setup");
+      });
   };
   $("backSetupBtn").onclick = () => {
     stopTeacherPolling(); teacher = null;
